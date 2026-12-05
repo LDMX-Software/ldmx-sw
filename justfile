@@ -614,20 +614,29 @@ perf mode="full" n_seeds="10" max_events="1000":
 
     just setenv LDMX_MODE={{ mode }} LDMX_NUM_EVENTS={{ max_events }} GIT_COMMIT_SHA=$(git rev-parse HEAD)
 
-    denv python3 scripts/performance/gen_seeds.py {{ n_seeds }}
-    read -ra seeds <<< "$(python3 -c "import json; print(*json.load(open('scripts/performance/seeds.json'))['seeds'][:{{ n_seeds }}])")"
+    if (( {{ n_seeds }} > 1 )); then
+      denv python3 scripts/performance/gen_seeds.py {{ n_seeds }}
+      read -ra seeds <<< "$(python3 -c "import json; print(*json.load(open('scripts/performance/seeds.json'))['seeds'][:{{ n_seeds }}])")"
 
-    for seed in "${seeds[@]}"; do
-      echo "-- seed ${seed} ({{ mode }}) --"
-      just setenv LDMX_RUN_NUMBER="${seed}"
+      for seed in "${seeds[@]}"; do
+        echo "-- seed ${seed} ({{ mode }}) --"
+        just setenv LDMX_RUN_NUMBER="${seed}"
         just fire scripts/performance/benchmark.py
+        hist="scripts/performance/root/run_${seed}/hist_{{ mode }}_{{ max_events }}.root"
+        denv python3 scripts/performance/parse.py "${hist}"
+      done
 
+      denv python3 scripts/performance/plot_summary.py {{ mode }} \
+      --runs "${seeds[@]}" --max-events {{ max_events }}
+    else
+      just setenv LDMX_RUN_NUMBER=1
+      seed=1
+      just fire scripts/performance/benchmark.py
       hist="scripts/performance/root/run_${seed}/hist_{{ mode }}_{{ max_events }}.root"
       denv python3 scripts/performance/parse.py "${hist}"
-    done      
-
-    denv python3 scripts/performance/plot_summary.py {{ mode }} \
-      --runs "${seeds[@]}" --max-events {{ max_events }}
+      denv python3 scripts/performance/plot_summary.py {{ mode }} \
+      --runs ${seed} --max-events {{ max_events }}
+    fi
 
 # print out the environment configuration
 print-config:
