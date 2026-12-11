@@ -363,8 +363,8 @@ class EcalGeometry:
             # cells unflipped (x residual 11 mm vs 100 mm with the flip)
             flip_x=False,
         )
-        # no designed odd-layer shift in the stand: the shift places L3 (the
-        # only odd layer read out) where cosmic muons put it relative to L2,
+        # no designed odd-layer shift in the stand: the shift places L3
+        # where cosmic muons put it relative to L2 (L1 within 4 mm of it),
         # -8.79 mm in global x, +0.29 mm in y
         eg.layer_shift_x = -8.79
         eg.layer_shift_y = 0.29
