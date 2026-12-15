@@ -1035,12 +1035,13 @@ class EcalRecHitDQM(Processor):
     rec_hit_pass : str
         pass of the rec hits
     mip_si_energy : float
-        Si energy of one MIP [MeV], the amplitude histogram is in MIPs
+        Si energy of one MIP [MeV], the amplitude histogram is in MIPs,
+        0.4mm Si by default
     """
 
     rec_hit_coll: str = "EcalRecHits"
     rec_hit_pass: str = ""
-    mip_si_energy: float = 0.130
+    mip_si_energy: float = 0.104
 
 
 @processor("dqm::HgcrocPulseTruth", "DQM", "hgcroc_pulse_truth")
