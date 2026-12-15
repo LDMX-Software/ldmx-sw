@@ -76,12 +76,16 @@ print("-" * len(header))
 regressions = []
 for proc in sorted(set(old) | set(new)):
     if proc not in old:
-        print(f"| {proc:<30} | {'-':>10} | {new[proc]:>10.4g} | {'-':>11} | {'-':>9}"
-              f" | {'':<10} |")
+        print(
+            f"| {proc:<30} | {'-':>10} | {new[proc]:>10.4g} | {'-':>11} | {'-':>9}"
+            f" | {'':<10} |"
+        )
         continue
     if proc not in new:
-        print(f"| {proc:<30} | {old[proc]:>10.4g} | {'-':>10} | {'-':>11} | {'-':>9}"
-        f" | {'':<10} |")
+        print(
+            f"| {proc:<30} | {old[proc]:>10.4g} | {'-':>10} | {'-':>11} | {'-':>9}"
+            f" | {'':<10} |"
+        )
         continue
 
     change = new[proc] - old[proc]

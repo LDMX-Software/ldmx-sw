@@ -276,9 +276,7 @@ def plot_cumulative(
     plt.savefig(
         f"{OUT_DIR}/cumulative_duration_per_proc_{mode}_{len(runs)}_runs_{max_events}_events.png"
         if len(runs) > 1
-        else (
-            f"{OUT_DIR}/cumulative_duration_per_proc_{mode}_{max_events}_events.png"
-        )
+        else (f"{OUT_DIR}/cumulative_duration_per_proc_{mode}_{max_events}_events.png")
     )
 
     plt.close(fig)
