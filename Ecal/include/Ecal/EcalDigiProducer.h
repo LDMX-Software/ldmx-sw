@@ -128,8 +128,8 @@ class EcalDigiProducer : public framework::Producer {
    * One class (and the old uniform channel draw) for a uniform table
    */
   struct NoiseClass {
-    std::unique_ptr<ldmx::NoiseGenerator> generator;
-    std::vector<unsigned int> channels;
+    std::unique_ptr<ldmx::NoiseGenerator> generator_;
+    std::vector<unsigned int> channels_;
   };
 
   /// Noise classes for the empty channels
