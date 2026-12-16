@@ -84,6 +84,7 @@ GenieElectroNuclearProcess::GenieElectroNuclearProcess(
 
     ldmx_log(info) << "GenieElectroNuclearProcess configured with "
                    << targets_.size() << " manual target(s), tune=" << tune_;
+    logTargetSummary();
   } else {
     // Auto-discovery mode: targets are discovered once from the configured
     // volume on the first GetMeanFreePath call (geometry exists by then).
@@ -103,7 +104,10 @@ GenieElectroNuclearProcess::GenieElectroNuclearProcess(
   }
 }
 
-GenieElectroNuclearProcess::~GenieElectroNuclearProcess() {
+// no logging here, G4 11 deletes processes after logging shuts down
+GenieElectroNuclearProcess::~GenieElectroNuclearProcess() = default;
+
+void GenieElectroNuclearProcess::logTargetSummary() {
   ldmx_log(info) << "--- GENIE Process Summary ---";
   for (size_t i = 0; i < targets_.size(); ++i) {
     ldmx_log(info) << "  Target=" << targets_[i]
@@ -329,6 +333,7 @@ void GenieElectroNuclearProcess::discoverFromVolume() {
     ldmx_log(info) << "Auto-discovered " << evg_drivers_.size()
                    << " target isotope(s) from " << n_volumes
                    << " volume(s) matching '" << discover_volume_ << "'";
+    logTargetSummary();
   }
 }
 
