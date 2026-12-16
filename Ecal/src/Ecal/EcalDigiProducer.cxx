@@ -107,21 +107,21 @@ void EcalDigiProducer::onNewRun(const ldmx::RunHeader&) {
   noise_class_of_.clear();
   for (std::size_t i{0}; i < class_values.size(); i++) {
     NoiseClass nc;
-    nc.generator = std::make_unique<ldmx::NoiseGenerator>();
+    nc.generator_ = std::make_unique<ldmx::NoiseGenerator>();
     // rms noise in mV
-    nc.generator->setNoise(class_values[i][0]);
+    nc.generator_->setNoise(class_values[i][0]);
     // amplitudes are above the pedestal
-    nc.generator->setPedestal(0.);
+    nc.generator_->setPedestal(0.);
     // threshold for readout over the pedestal in mV
-    nc.generator->setNoiseThreshold(class_values[i][1]);
-    nc.generator->setTail(hgcroc_->noiseTailFraction(),
-                          hgcroc_->noiseTailWidth());
+    nc.generator_->setNoiseThreshold(class_values[i][1]);
+    nc.generator_->setTail(hgcroc_->noiseTailFraction(),
+                           hgcroc_->noiseTailWidth());
     std::string seed_name{"EcalDigiProducer::NoiseGenerator"};
     if (i > 0) seed_name += std::to_string(i);
-    nc.generator->seedGenerator(rseed.getSeed(seed_name));
+    nc.generator_->seedGenerator(rseed.getSeed(seed_name));
     if (class_values.size() > 1) {
       for (auto id : class_channels[i]) noise_class_of_[id] = i;
-      nc.channels = std::move(class_channels[i]);
+      nc.channels_ = std::move(class_channels[i]);
     }
     noise_classes_.push_back(std::move(nc));
   }
@@ -240,28 +240,28 @@ void EcalDigiProducer::produce(framework::Event& event) {
         auto& nc{noise_classes_[i_class]};
         int num_empty_channels =
             noise_classes_.size() > 1
-                ? int(nc.channels.size()) - n_filled[i_class]
+                ? int(nc.channels_.size()) - n_filled[i_class]
                 : n_ecal_layers * n_modules_per_layer * n_cells_per_module -
                       int(masked_channels_.size()) - ecal_digis.getNumDigis();
         // noise generator gives us a list of noise amplitudes [mV] above
         // the pedestal that randomly populate the empty channels and are
         // above the readout threshold
         auto noise_hit_amplitudes{
-            nc.generator->generateNoiseHits(num_empty_channels)};
+            nc.generator_->generateNoiseHits(num_empty_channels)};
         std::uniform_int_distribution<std::size_t> channel_dist(
-            0, nc.channels.empty() ? 0 : nc.channels.size() - 1);
+            0, nc.channels_.empty() ? 0 : nc.channels_.size() - 1);
         for (double noise_hit : noise_hit_amplitudes) {
           // generate detector ID for noise hit
           // making sure that it is in an empty channel
           unsigned int noise_id;
           do {
-            if (nc.channels.empty()) {
+            if (nc.channels_.empty()) {
               int layer_id = layer_dist(rng_);
               int module_id = module_dist(rng_);
               int cell_id = cell_dist(rng_);
               noise_id = ldmx::EcalID(layer_id, module_id, cell_id).raw();
             } else {
-              noise_id = nc.channels[channel_dist(rng_)];
+              noise_id = nc.channels_[channel_dist(rng_)];
             }
           } while (filled_det_i_ds.find(noise_id) != filled_det_i_ds.end());
           filled_det_i_ds.insert(noise_id);
