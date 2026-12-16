@@ -8,7 +8,11 @@
 
 #include "Ecal/EcalDigiProducer.h"
 
+#include <array>
+#include <cmath>
+#include <map>
 #include <set>  //for tracking used detector IDs
+#include <string>
 
 #include "DetDescr/EcalGeometry.h"
 #include "DetDescr/EcalID.h"
@@ -43,37 +47,87 @@ void EcalDigiProducer::configure(framework::config::Parameters& ps) {
   //  time [ns] * ( 2^10 / max time in ns ) = clock counts
   ns_ = 1024. / clock_cycle_;
 
-  readout_threshold_ = ps.get<double>("avg_readout_threshold");
-  pedestal_ = ps.get<double>("avg_pedestal");
-  noise_rms_ = ps.get<double>("avg_noise_rms");
+  readout_threshold_ = ps.get<double>("avg_readout_threshold", -1.);
+  pedestal_ = ps.get<double>("avg_pedestal", -1.);
+  noise_rms_ = ps.get<double>("avg_noise_rms", -1.);
   time_phase_width_ = ps.get<double>("time_phase_width", 0.);
+  time_phase_offset_ = ps.get<double>("time_phase_offset", 0.);
+  auto masked = ps.get<std::vector<int>>("masked_channels", {});
+  masked_channels_ = std::set<unsigned int>(masked.begin(), masked.end());
 }
 
 void EcalDigiProducer::onNewRun(const ldmx::RunHeader&) {
-  // noise generator by default uses a Gausian model for noise
-  //  i.e. It assumes the noise is distributed around a mean (setPedestal)
-  //  with a certain RMS (setNoise) and then calculates
-  //  how many hits_ should be generated for a given number of empty
-  //  channels and a minimum readout value (setNoiseThreshold)
-  noise_generator_ = std::make_unique<ldmx::NoiseGenerator>();
-  // Configure generator that will produce noise hits_ in empty channels
-  // rms noise in mV
-  noise_generator_->setNoise(noise_rms_);
-  // mean noise amplitude (if using Gaussian Model for the noise) in mV
-  noise_generator_->setPedestal(pedestal_);
-  // threshold for readout in mV
-  noise_generator_->setNoiseThreshold(readout_threshold_);
-  // Set up seeds
   const auto& rseed = getCondition<framework::RandomNumberSeedService>(
       framework::RandomNumberSeedService::CONDITIONS_OBJECT_NAME);
-  noise_generator_->seedGenerator(
-      rseed.getSeed("EcalDigiProducer::NoiseGenerator"));
   // Random number generator for layer_ / module_ / cell
   rng_.seed(rseed.getSeed("EcalDigiProducer"));
   // Setting up the read-out chip
   hgcroc_->seedGenerator(rseed.getSeed("EcalDigiProducer::HgcrocEmulator"));
   hgcroc_->condition(
       getCondition<conditions::DoubleTableCondition>("EcalHgcrocConditions"));
+
+  // noise generator by default uses a Gausian model for noise
+  //  i.e. It assumes the noise is distributed around a mean (setPedestal)
+  //  with a certain RMS (setNoise) and then calculates
+  //  how many hits_ should be generated for a given number of empty
+  //  channels and a minimum readout value (setNoiseThreshold)
+  //  Noise, pedestal and threshold [mV] come from the HGCROC conditions,
+  //  same as for channels with hits, unless overridden by avg_*.
+  const auto& geom = getCondition<ldmx::EcalGeometry>(
+      ldmx::EcalGeometry::CONDITIONS_OBJECT_NAME);
+  // classes of (noise rms, threshold over pedestal), rounded to 1e-5 mV
+  std::map<std::array<long long, 2>, std::size_t> class_index;
+  std::vector<std::array<double, 2>> class_values;
+  std::vector<std::vector<unsigned int>> class_channels;
+  for (int layer{0}; layer < geom.getNumLayers(); layer++) {
+    for (int module{0}; module < geom.getNumModulesPerLayer(); module++) {
+      for (int cell{0}; cell < geom.getNumCellsPerModule(); cell++) {
+        unsigned int id{ldmx::EcalID(layer, module, cell).raw()};
+        if (masked_channels_.count(id)) continue;
+        double gain{hgcroc_->gain(id)};
+        double ped{pedestal_ >= 0. ? pedestal_ : gain * hgcroc_->pedestal(id)};
+        double thr{readout_threshold_ >= 0.
+                       ? readout_threshold_
+                       : gain * hgcroc_->readoutThreshold(id)};
+        std::array<double, 2> v{
+            noise_rms_ >= 0. ? noise_rms_ : hgcroc_->noiseRMS(id), thr - ped};
+        std::array<long long, 2> key{std::llround(v[0] * 1e5),
+                                     std::llround(v[1] * 1e5)};
+        auto [it, is_new] = class_index.emplace(key, class_values.size());
+        if (is_new) {
+          class_values.push_back(v);
+          class_channels.emplace_back();
+        }
+        class_channels[it->second].push_back(id);
+      }
+    }
+  }
+
+  noise_classes_.clear();
+  noise_class_of_.clear();
+  for (std::size_t i{0}; i < class_values.size(); i++) {
+    NoiseClass nc;
+    nc.generator = std::make_unique<ldmx::NoiseGenerator>();
+    // rms noise in mV
+    nc.generator->setNoise(class_values[i][0]);
+    // amplitudes are above the pedestal
+    nc.generator->setPedestal(0.);
+    // threshold for readout over the pedestal in mV
+    nc.generator->setNoiseThreshold(class_values[i][1]);
+    nc.generator->setTail(hgcroc_->noiseTailFraction(),
+                          hgcroc_->noiseTailWidth());
+    std::string seed_name{"EcalDigiProducer::NoiseGenerator"};
+    if (i > 0) seed_name += std::to_string(i);
+    nc.generator->seedGenerator(rseed.getSeed(seed_name));
+    if (class_values.size() > 1) {
+      for (auto id : class_channels[i]) noise_class_of_[id] = i;
+      nc.channels = std::move(class_channels[i]);
+    }
+    noise_classes_.push_back(std::move(nc));
+  }
+  ldmx_log(info) << noise_classes_.size() << " noise class(es), first: noise "
+                 << class_values.at(0)[0] << " mV, threshold "
+                 << class_values.at(0)[1] << " mV over pedestal";
 }
 
 void EcalDigiProducer::produce(framework::Event& event) {
@@ -103,13 +157,15 @@ void EcalDigiProducer::produce(framework::Event& event) {
    */
 
   // event time relative to the clock, random for asynchronous triggers
-  double phase{0.};
-  if (time_phase_width_ > 0.) {
-    phase = std::uniform_real_distribution<double>(0., time_phase_width_)(rng_);
+  double phase{time_phase_offset_};
+  if (time_phase_width_ > 0.)
+    phase +=
+        std::uniform_real_distribution<double>(0., time_phase_width_)(rng_);
+  if (time_phase_width_ > 0. || time_phase_offset_ != 0.)
     event.getEventHeader().setFloatParameter("ecal_digi_phase", phase);
-  }
 
   for (auto const& sim_hit : ecal_sim_hits) {
+    if (masked_channels_.count(sim_hit.getID())) continue;
     std::vector<std::pair<double, double>> pulses_at_chip;
     for (int i_contrib = 0; i_contrib < sim_hit.getNumberOfContribs();
          i_contrib++) {
@@ -162,43 +218,58 @@ void EcalDigiProducer::produce(framework::Event& event) {
     int n_ecal_layers = geom.getNumLayers();
     int n_modules_per_layer = geom.getNumModulesPerLayer();
     int n_cells_per_module = geom.getNumCellsPerModule();
-    int num_empty_channels =
-        n_ecal_layers * n_modules_per_layer * n_cells_per_module -
-        ecal_digis.getNumDigis();
 
     // Uniform distributions for integer generation
     std::uniform_int_distribution<int> layer_dist(0, n_ecal_layers - 1);
     std::uniform_int_distribution<int> module_dist(0, n_modules_per_layer - 1);
     std::uniform_int_distribution<int> cell_dist(0, n_cells_per_module - 1);
 
+    // masked channels never get noise
+    filled_det_i_ds.insert(masked_channels_.begin(), masked_channels_.end());
+
     if (zero_suppression_) {
-      // noise generator gives us a list of noise amplitudes [mV] that randomly
-      // populate the empty channels and are above the readout threshold
-      auto noise_hit_amplitudes{
-          noise_generator_->generateNoiseHits(num_empty_channels)};
-      std::vector<std::pair<double, double>> fake_pulse(1, {0., 0.});
-      for (double noise_hit : noise_hit_amplitudes) {
-        // generate detector ID for noise hit
-        // making sure that it is in an empty channel
-        unsigned int noise_id;
-        do {
-          int layer_id = layer_dist(rng_);
-          int module_id = module_dist(rng_);
-          int cell_id = cell_dist(rng_);
-          auto det_id = ldmx::EcalID(layer_id, module_id, cell_id);
-          noise_id = det_id.raw();
-        } while (filled_det_i_ds.find(noise_id) != filled_det_i_ds.end());
-        filled_det_i_ds.insert(noise_id);
+      // filled channels per noise class
+      std::vector<int> n_filled(noise_classes_.size(), 0);
+      if (noise_classes_.size() > 1) {
+        for (auto id : filled_det_i_ds) {
+          auto it = noise_class_of_.find(id);
+          if (it != noise_class_of_.end()) n_filled[it->second]++;
+        }
+      }
+      for (std::size_t i_class{0}; i_class < noise_classes_.size(); i_class++) {
+        auto& nc{noise_classes_[i_class]};
+        int num_empty_channels =
+            noise_classes_.size() > 1
+                ? int(nc.channels.size()) - n_filled[i_class]
+                : n_ecal_layers * n_modules_per_layer * n_cells_per_module -
+                      int(masked_channels_.size()) - ecal_digis.getNumDigis();
+        // noise generator gives us a list of noise amplitudes [mV] above
+        // the pedestal that randomly populate the empty channels and are
+        // above the readout threshold
+        auto noise_hit_amplitudes{
+            nc.generator->generateNoiseHits(num_empty_channels)};
+        std::uniform_int_distribution<std::size_t> channel_dist(
+            0, nc.channels.empty() ? 0 : nc.channels.size() - 1);
+        for (double noise_hit : noise_hit_amplitudes) {
+          // generate detector ID for noise hit
+          // making sure that it is in an empty channel
+          unsigned int noise_id;
+          do {
+            if (nc.channels.empty()) {
+              int layer_id = layer_dist(rng_);
+              int module_id = module_dist(rng_);
+              int cell_id = cell_dist(rng_);
+              noise_id = ldmx::EcalID(layer_id, module_id, cell_id).raw();
+            } else {
+              noise_id = nc.channels[channel_dist(rng_)];
+            }
+          } while (filled_det_i_ds.find(noise_id) != filled_det_i_ds.end());
+          filled_det_i_ds.insert(noise_id);
 
-        // noise generator gives the amplitude above the readout threshold
-        //  we need to convert it to the amplitude above the pedestal
-        noise_hit +=
-            hgcroc_->gain(noise_id) *
-            (hgcroc_->readoutThreshold(noise_id) - hgcroc_->pedestal(noise_id));
-
-        // create a digi as put it into the collection
-        ecal_digis.addDigi(noise_id, hgcroc_->noiseDigi(noise_id, noise_hit));
-      }  // loop over noise amplitudes
+          // create a digi as put it into the collection
+          ecal_digis.addDigi(noise_id, hgcroc_->noiseDigi(noise_id, noise_hit));
+        }  // loop over noise amplitudes
+      }  // loop over noise classes
     } else {
       // no zero suppression, put some noise emulation in **all** empty channels
       // loop through all channels

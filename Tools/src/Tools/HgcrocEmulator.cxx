@@ -10,6 +10,9 @@ HgcrocEmulator::HgcrocEmulator(const framework::config::Parameters& ps) {
   //  used  in actual digitization
   noise_ = ps.get<bool>("noise");
   timing_jitter_ = ps.get<double>("timing_jitter");
+  readout_threshold_nsigma_ = ps.get<double>("readout_threshold_nsigma", 0.);
+  noise_tail_fraction_ = ps.get<double>("noise_tail_fraction", 0.);
+  noise_tail_width_ = ps.get<double>("noise_tail_width", 1.);
   rate_up_slope_ = ps.get<double>("rate_up_slope");
   time_up_slope_ = ps.get<double>("time_up_slope");
   rate_dn_slope_ = ps.get<double>("rate_dn_slope");
@@ -253,10 +256,11 @@ std::vector<ldmx::HgcrocDigiCollection::Sample> HgcrocEmulator::noiseDigi(
     } else {
       adc_tm1 += noise(channel) / gain;
     }
-    // ADC at t
-    int adc_t{static_cast<int>(pedestal + noise(channel) / gain)};
-
-    if (i_adc == i_soi_) adc_t += soi_amplitude / gain;
+    // ADC at t, a given SOI amplitude is already the noise draw
+    int adc_t{static_cast<int>(
+        pedestal + ((i_adc == i_soi_ && soi_amplitude != 0.) ? soi_amplitude
+                                                             : noise(channel)) /
+                       gain)};
 
     // set toa to 0 (not determined)
     // put new sample into noise digi

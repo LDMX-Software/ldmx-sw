@@ -16,6 +16,9 @@
 //----------------//
 #include <memory>  //for smart pointers
 #include <random>  //for random num generators
+#include <set>
+#include <unordered_map>
+#include <vector>
 
 //----------//
 //   LDMX   //
@@ -112,21 +115,40 @@ class EcalDigiProducer : public framework::Producer {
   /// Conversion from time in ns to ticks of the internal clock
   double ns_;
 
-  /// Read out threshold
+  /// Read out threshold [mV], negative to take it from the HGCROC conditions
   double readout_threshold_;
-  /// Read out pedestal
+  /// Read out pedestal [mV], negative to take it from the HGCROC conditions
   double pedestal_;
-  /// Noise RMS
+  /// Noise RMS [mV], negative to take it from the HGCROC conditions
   double noise_rms_;
 
-  /// Generates noise hits based off of number of cells that are not hit
-  std::unique_ptr<ldmx::NoiseGenerator> noise_generator_;
+  /**
+   * Channels with the same noise, pedestal and threshold
+   *
+   * One class (and the old uniform channel draw) for a uniform table
+   */
+  struct NoiseClass {
+    std::unique_ptr<ldmx::NoiseGenerator> generator_;
+    std::vector<unsigned int> channels_;
+  };
+
+  /// Noise classes for the empty channels
+  std::vector<NoiseClass> noise_classes_;
+
+  /// Noise class index of each channel, filled when there is more than one
+  std::unordered_map<unsigned int, std::size_t> noise_class_of_;
+
+  /// Channels with no readout at all
+  std::set<unsigned int> masked_channels_;
 
   /// Generates random numbers for which channels to fill up with noise
   std::mt19937 rng_;
 
   /// width [ns] of the uniform random event phase, 0 for none
   double time_phase_width_{0.};
+
+  /// fixed offset [ns] added to the event phase
+  double time_phase_offset_{0.};
 };
 }  // namespace ecal
 
