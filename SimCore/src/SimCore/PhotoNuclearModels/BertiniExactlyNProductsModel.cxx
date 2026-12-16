@@ -7,7 +7,7 @@
 namespace simcore {
 
 bool BertiniExactlyNProductsProcess::acceptEvent() const {
-  int secondaries{theParticleChange.GetNumberOfSecondaries()};
+  int secondaries{static_cast<int>(theParticleChange.GetNumberOfSecondaries())};
   int n_hard{0};
   std::vector<int> matching_count(pdg_ids_.size(), 0);
 

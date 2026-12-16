@@ -91,6 +91,8 @@ setup_library(module SimCore
               dependencies DetDescr::DetDescr
                            SimCore::Event
                            SimCore::G4User)
+# false positive in inlined G4 11 touchable code
+set_source_files_properties(src/SimCore/SDs/ScoringPlaneSD.cxx PROPERTIES COMPILE_OPTIONS "-Wno-null-dereference")
 
 setup_library(module SimCore
               name Geo

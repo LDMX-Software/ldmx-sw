@@ -61,8 +61,7 @@ bool XsecBiasingOperator::processIsBiased(std::string process) {
       const G4BiasingProcessInterface* wrapper_process =
           (shared_data->GetPhysicsBiasingProcessInterfaces())[iprocess];
 
-      if (wrapper_process->GetWrappedProcess()->GetProcessName().compareTo(
-              process) == 0) {
+      if (wrapper_process->GetWrappedProcess()->GetProcessName() == process) {
         return true;
       }
     }

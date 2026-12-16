@@ -52,8 +52,9 @@ class EcalSD : public SensitiveDetector {
    */
   virtual bool isSensDet(G4LogicalVolume* vol) const override {
     auto region = vol->GetRegion();
-    if (region and region->GetName().contains("CalorimeterRegion")) {
-      return vol->GetName().contains("Si");
+    if (region and
+        G4StrUtil::contains(region->GetName(), "CalorimeterRegion")) {
+      return G4StrUtil::contains(vol->GetName(), "Si");
     }
     return false;
   }

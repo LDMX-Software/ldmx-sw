@@ -133,7 +133,7 @@ void TrackMap::clear() {
 
 bool TrackMap::isInCalorimeterRegion(const G4Track* track) const {
   auto region{track->GetLogicalVolumeAtVertex()->GetRegion()->GetName()};
-  return region.contains("Calorimeter");
+  return G4StrUtil::contains(region, "Calorimeter");
 }
 
 }  // namespace simcore

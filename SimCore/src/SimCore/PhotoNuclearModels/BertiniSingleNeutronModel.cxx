@@ -8,7 +8,7 @@ namespace simcore {
 bool BertiniSingleNeutronProcess::acceptEvent() const {
   int nhard{0};
   int nhard_neutron{0};
-  int secondaries{theParticleChange.GetNumberOfSecondaries()};
+  int secondaries{static_cast<int>(theParticleChange.GetNumberOfSecondaries())};
   for (int i{0}; i < secondaries; ++i) {
     const auto secondary{theParticleChange.GetSecondary(i)->GetParticle()};
     const auto pdg_code{secondary->GetDefinition()->GetPDGEncoding()};
