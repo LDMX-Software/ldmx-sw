@@ -17,7 +17,6 @@ void ZCCMDecoder::configure(framework::config::Parameters& ps) {
   channel_map_file_name_ = ps.get<std::string>("channel_map_file");
   n_channels_ = ps.get<int>("number_channels");
   n_samples_ = ps.get<int>("number_time_samples");
-  is_real_data_ = ps.get<bool>("is_real_data");
   //  daq_junk_words_len_bytes_ = ps.get<int>("daq_extra_header_bytes");
   // daq_junk_tail_len_bits_ = ps.get<int>("daq_trailing_header_bits");
 
@@ -28,8 +27,7 @@ void ZCCMDecoder::configure(framework::config::Parameters& ps) {
                   << "\nmodule_map_file = " << module_map_file_name_
                   << "\nchannel_map_file = " << channel_map_file_name_
                   << "\nnumber_channels  = " << n_channels_
-                  << "\nnumber_time_samples  = " << n_samples_
-                  << "\nis_real_data  = " << is_real_data_;
+                  << "\nnumber_time_samples  = " << n_samples_;
 
   channel_map_file_.open(channel_map_file_name_, std::ios::in);
   if (!channel_map_file_.is_open()) {
@@ -99,6 +97,22 @@ void ZCCMDecoder::produce(framework::Event& event) {
   ldmx_log(debug) << "Got input collection " << input_collection_ << "_"
                   << input_pass_name_;
 
+  // one output digi collection per module (pad) in the module map
+  std::size_t n_modules =
+      std::ranges::count_if(modules_used_, [](int x) { return x != 0; });
+
+  // events built without a TS fragment write empty
+  // digi collections so downstream processors see zero hits
+  if (event_output.size() < std::size_t(ZCCMOutput::TIMESTAMP_POS +
+                                        ZCCMOutput::TIMESTAMP_LEN_BYTES)) {
+    ldmx_log(debug) << "No " << input_collection_
+                    << " frame in this event, writing empty digis";
+    std::vector<trigscint::TrigScintQIEDigis> no_digis;
+    for (uint i = 0; i < n_modules; i++)
+      event.add(output_collection_ + Form("%i", i + 1), no_digis);
+    return;
+  }
+
   /* -- PROCESS THE EVENT INFORMATION -- */
   uint32_t time_stamp = 0;
   for (int i_w = 0; i_w < ZCCMOutput::TIMESTAMP_LEN_BYTES; i_w++) {
@@ -134,8 +148,6 @@ void ZCCMDecoder::produce(framework::Event& event) {
   std::map<int, std::vector<int>> ce_map;
   // we need one output digi collection per pad
   std::vector<std::vector<trigscint::TrigScintQIEDigis>> out_digis;
-  std::size_t n_modules =
-      std::ranges::count_if(modules_used_, [](int x) { return x != 0; });
   // default construct (empty) vectors of digis separated into modules
   out_digis.resize(n_modules);
 

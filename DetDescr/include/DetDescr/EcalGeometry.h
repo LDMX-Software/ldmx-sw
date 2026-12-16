@@ -17,6 +17,7 @@
 
 #include <assert.h>
 
+#include <array>
 #include <map>
 
 #include "DetDescr/EcalID.h"
@@ -346,8 +347,10 @@ class EcalGeometry : public framework::ConditionsObject {
    * Class constructor, for use only by the provider
    *
    * @param ps Parameters to configure the EcalGeometry
+   * @param offset world (x, y, z) shift of the whole ECal [mm] (alignment)
    */
-  EcalGeometry(const framework::config::Parameters& ps);
+  EcalGeometry(const framework::config::Parameters& ps,
+               const std::array<double, 3>& offset = {0., 0., 0.});
   friend class ecal::EcalGeometryProvider;
 
   /**
@@ -537,6 +540,18 @@ class EcalGeometry : public framework::ConditionsObject {
    * where it is integer division.
    */
   bool layer_shift_odd_bilayer_;
+
+  /// World x of the layer centers [mm]
+  double ecal_center_x_;
+
+  /// World y of the layer centers [mm]
+  double ecal_center_y_;
+
+  /// ECal y axis points along world -y, e.g. rotated about x by 180 deg
+  bool flip_y_;
+
+  /// ECal x axis points along world -x, e.g. rotated about y by 180 deg
+  bool flip_x_;
 
   /**
    * Thickness of the Si sensitive layer [mm]

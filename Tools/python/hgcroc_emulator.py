@@ -35,6 +35,13 @@ class HgcrocEmulator:
         Time of back edge in pulse shape fit
     time_peak : float
         Time of beak in pulse shape fit
+    readout_threshold_nsigma : float
+        Readout threshold in noise RMS above the pedestal, rounded up to a
+        whole ADC count, 0 to use READOUT_THRESHOLD from the conditions
+    noise_tail_fraction : float
+        Fraction of noise samples drawn from a wide Gaussian tail, 0 for none
+    noise_tail_width : float
+        RMS of the tail component in units of the noise RMS
     """
 
     rate_up_slope: float = -0.345
@@ -47,3 +54,6 @@ class HgcrocEmulator:
     n_adcs: int = 10
     i_soi: int = 2
     noise: bool = True
+    readout_threshold_nsigma: float = 0.0
+    noise_tail_fraction: float = 0.0
+    noise_tail_width: float = 1.0

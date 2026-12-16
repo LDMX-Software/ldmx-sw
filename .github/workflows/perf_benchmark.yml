@@ -1,0 +1,95 @@
+
+name: Performance Benchmark
+
+on:
+  pull_request:
+  push:
+    branches: 
+    - trunk
+    tags: 
+    - 'v*.*.*' #all version tags
+
+env:
+  LDMX_DOCKER_TAG: ldmx/dev:latest
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout ldmx-sw
+      uses: actions/checkout@v7
+      with:
+        submodules: 'recursive'
+        fetch-depth: 0
+
+    - name: Install just
+      uses: extractions/setup-just@v4
+
+    - name: Cache ccache
+      uses: actions/cache@v6
+      with:
+        path: .cache/ccache
+        key: ccache-basic-${{ github.sha }}
+        restore-keys: |
+          ccache-basic-
+
+    - name: Compile and Install ldmx-sw
+      run: | 
+        just install-denv init configure-force-error
+        just build
+      shell: bash
+
+    - name: Run full performance
+      run: just perf full 1 1000
+      shell: bash
+
+    - name: Run sim performance
+      run: just perf sim 1 1000
+      shell: bash
+
+    - name: Run recon performance
+      run: just perf recon 1 1000
+      shell: bash
+
+    - name: Upload performance results
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ github.ref_name == 'trunk' && 'performance-trunk' || format('performance-{0}', github.sha) }}
+        path: |
+          scripts/performance/data/run_1/
+          scripts/performance/plots/
+
+    - name: Download trunk baseline
+      if: github.event_name == 'pull_request'
+      id: baseline
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        run_id=$(gh run list --workflow "Performance Benchmark" \
+          --branch trunk --event push --status success \
+          --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run_id=""
+        if [ -n "$run_id" ] && gh run download "$run_id" --name performance-trunk --dir scripts/performance/baseline; then
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "found=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::No trunk baseline available, comparisons skipped."
+        fi
+    
+    - name: Compare against trunk
+      if: github.event_name == 'pull_request' && steps.baseline.outputs.found == 'true'
+      run: |
+        rc=0
+        denv python3 scripts/performance/compare.py \
+          scripts/performance/data/run_1/summary_full_1000.json \
+          scripts/performance/baseline/data/run_1/summary_full_1000.json || rc=$?
+        
+        if [ "$rc" -eq 3 ]; then
+          echo "::warning::Runs not comparable (hardware/settings differ), comparison skipped."
+          exit 0
+        fi
+        exit "$rc"

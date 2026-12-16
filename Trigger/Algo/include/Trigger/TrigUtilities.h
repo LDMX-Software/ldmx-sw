@@ -24,7 +24,7 @@ class EcalTpToE {
       10.915, 10.915, 10.915, 10.915, 10.915, 14.783, 18.539, 18.539, 18.539,
       18.539, 18.539, 18.539, 18.539, 18.539, 18.539, 9.938};
   float second_order_energy_correction_ = 4000. / 3940.5;
-  float mip_si_energy_ = 0.130;
+  float mip_si_energy_ = 0.104;  // MIP in 0.4mm Si
   int hgc_compression_factor_ = 8;
 };
 

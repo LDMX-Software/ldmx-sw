@@ -60,6 +60,17 @@ class NoiseGenerator {
   /** Set the pedestal. */
   void setPedestal(double pedestal) { pedestal_ = pedestal; };
 
+  /**
+   * Add a wide Gaussian tail to the Gaussian model
+   *
+   * @param fraction fraction of samples drawn from the tail
+   * @param width tail RMS in units of the noise RMS
+   */
+  void setTail(double fraction, double width) {
+    tail_fraction_ = fraction;
+    tail_width_ = width;
+  }
+
  private:
   /** Random number generator. */
   std::unique_ptr<TRandom3> random_{nullptr};
@@ -75,6 +86,12 @@ class NoiseGenerator {
 
   /** Gaussian flag */
   bool use_gaussian_model_{true};
+
+  /// Fraction of samples in the tail component, 0 for pure Gaussian
+  double tail_fraction_{0.};
+
+  /// Tail RMS in units of the noise RMS
+  double tail_width_{1.};
 
   /** pdf for poisson errors */
   std::unique_ptr<boost::math::poisson_distribution<> > poisson_dist_;

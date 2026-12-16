@@ -23,7 +23,7 @@ class TrigPrimResolutionAnalyzer : public framework::Analyzer {
   double total_ampl_mean_ = 48.805244;
   double nominal_{1.0};
   double second_order_energy_correction_ = 4000. / 3940.5;
-  double mip_si_energy_ = 0.13;
+  double mip_si_energy_ = 0.104;  // MIP in 0.4mm Si
   std::vector<double> layer_weights_ = {
       2.312,  4.312,  6.522,  7.490,  8.595,  10.253, 10.915, 10.915, 10.915,
       10.915, 10.915, 10.915, 10.915, 10.915, 10.915, 10.915, 10.915, 10.915,
