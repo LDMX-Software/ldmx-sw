@@ -1,12 +1,12 @@
-"""Decode ESA 2026 calorimeter raw data with the TS in the readout (run 408)
+"""Decode ESA 2026 calorimeter raw data with the TS in the readout (run 880)
 
-Skim of run 408 (TS + ECal L1-L3 + HCal, HCal-triggered cosmics at ~400 Hz):
-whole events with a TS pulse >= 35 ADC codes and zero-suppressed ECal and HCal
-data, all streams kept in file order. The TS raw stream is decoded (15
-samples) and pads 1-3 are reconstructed to rec hits. ECal layers 1-3 share
+Skim of run 880 (TS + ECal L0-L3 + HCal, HCal-triggered cosmics at ~500 Hz):
+all events with an ECal L1-L3 hit and every sixth event with a TS pulse >= 35
+ADC codes, kept whole, all streams in file order. The TS raw stream is decoded
+(15 samples) and pads 1-3 are reconstructed to rec hits. ECal layers 0-3 share
 one merged ECON-D frame and are split by ECON-D ID, the HCal backplane comes
-in its own frame. Five samples per readout, sample of interest 2, zero
-suppression on.
+in its own frame. Three ECal samples per readout (sample of interest 1) and
+five HCal samples, zero suppression on.
 
 The raw .dat file is decompressed in init.sh, the EventBuilder takes
 whichever run sits in the ci-data directory.
@@ -49,9 +49,10 @@ evb = eventbuilder.from_dat_file(
 evb.binary_file = ""
 evb.performance_file = ""
 
-# ECal (subsystem 5, contributor 40): ECON-D ID 1 = layer 1 (ROCs 0, 1, 3, 4,
-# 8 eRx), ID 2 = layer 2 (6 ROCs, 12 eRx), ID 3 = layer 3 (ROCs 0, 2, 3, 6 eRx)
-ecal_links = ((1, 8), (2, 12), (3, 6))
+# ECal (subsystem 5, contributor 40): ECON-D ID 0 = layer 0 (ROCs 1, 2, 4, 5,
+# 8 eRx), ID 1 = layer 1 (ROCs 0, 1, 3, 4, 8 eRx), ID 2 = layer 2 (6 ROCs,
+# 12 eRx), ID 3 = layer 3 (ROCs 0, 2, 3, 6 eRx)
+ecal_links = ((0, 8), (1, 8), (2, 12), (3, 6))
 ecal_decoders = [
     ECONDDecoder(
         instance_name=f"ecal_l{L}_decoder",
@@ -68,7 +69,7 @@ ecal_dqm = [
     ECONDDigiDQM(digi_name=f"EcalL{L}Digis", instance_name=f"ecal_l{L}_dqm")
     for L, _ in ecal_links
 ]
-# layers 2 and 3 again with detector IDs, then rec hits
+# again with detector IDs, then rec hits
 ecal_det = [
     ECONDDecoder(
         instance_name=f"ecal_l{L}_det",
@@ -80,7 +81,7 @@ ecal_det = [
         econd_id=L,
         translate_eid=True,
     )
-    for L, n in ((2, 12), (3, 6))
+    for L, n in ecal_links
 ]
 ecal_rec = [
     EcalRecProducer.esa_cosmic_stand(
@@ -88,21 +89,23 @@ ecal_rec = [
         digi_coll_name=f"EcalL{L}DetDigis",
         digi_pass_name="test",
         rec_hit_coll_name=f"EcalL{L}RecHits",
+        # kept when ADC > pedestal + 4 (L1: + 5 or 6)
+        fit_zs_threshold=5.5 if L == 1 else 4.5,
     )
-    for L in (2, 3)
+    for L, _ in ecal_links
 ]
 ecal_rec_dqm = [
     EcalRecHitDQM(instance_name=f"ecal_l{L}_rec_dqm", rec_hit_coll=f"EcalL{L}RecHits")
-    for L in (2, 3)
+    for L, _ in ecal_links
 ]
 
-# HCal (subsystem 7 at ESA26, 5 at ESA25): ROCs 0, 2, 3 (6 eRx)
+# HCal (subsystem 7 at ESA26, 5 at ESA25): ROCs 0-3 (8 eRx)
 hcal_decoder = ECONDDecoder(
     instance_name="hcal_decoder",
     raw_data_name="hcal",
     digi_output_name="HcalDigis",
     is_ecal=False,
-    n_links=6,
+    n_links=8,
 )
 hcal_dqm = ECONDDigiDQM(digi_name="HcalDigis", instance_name="hcal_econd_dqm")
 
@@ -164,7 +167,7 @@ p.logger.custom("EventBuilder", level=2)
 
 p.max_events = int(os.environ["LDMX_NUM_EVENTS"])
 # data run number, selects the conditions-data IOV
-p.run = 408
+p.run = 880
 
 p.histogram_file = "hist.root"
 p.output_files = ["events.root"]
