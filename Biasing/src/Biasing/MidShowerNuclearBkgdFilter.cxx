@@ -1,6 +1,6 @@
 #include "Biasing/MidShowerNuclearBkgdFilter.h"
 
-#include "G4EventManager.hh"
+#include "G4EventManager.hh"  // IWYU pragma: keep
 #include "G4RunManager.hh"
 #include "G4Step.hh"
 #include "SimCore/G4User/PtrRetrieval.h"

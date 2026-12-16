@@ -11,7 +11,6 @@
 #include "G4MuonMinus.hh"
 #include "G4MuonPlus.hh"
 #include "G4NistManager.hh"
-#include "G4PhysicalConstants.hh"
 #include "G4Track.hh"
 #include "Randomize.hh"
 

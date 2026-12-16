@@ -1,7 +1,8 @@
 #include "SimCore/G4User/TrackMap.h"
 
 // Geant4
-#include "G4EventManager.hh"
+#include "G4PrimaryParticle.hh"
+#include "G4VProcess.hh"
 #include "SimCore/G4User/UserPrimaryParticleInformation.h"
 #include "SimCore/G4User/UserTrackInformation.h"
 

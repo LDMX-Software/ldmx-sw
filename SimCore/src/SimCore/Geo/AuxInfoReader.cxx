@@ -16,7 +16,6 @@
 #include "G4ProductionCutsTable.hh"
 #include "G4Region.hh"
 #include "G4RegionStore.hh"
-#include "G4SystemOfUnits.hh"
 #include "G4UniformMagField.hh"
 
 // STL

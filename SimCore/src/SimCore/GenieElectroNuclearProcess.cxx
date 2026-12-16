@@ -29,7 +29,6 @@
 #include "G4LogicalVolumeStore.hh"
 #include "G4Material.hh"
 #include "G4ParticleTable.hh"
-#include "G4SystemOfUnits.hh"
 #include "G4Track.hh"
 #include "Randomize.hh"
 
