@@ -8,7 +8,7 @@ on:
     tags: 'v*.*.*' #all version tags
 
 env:
-  LDMX_DOCKER_TAG: ldmx/dev:latest
+  LDMX_DOCKER_TAG: ldmx/dev:iss204-geant4-v11
 
 jobs:
   build-clang-lto:
@@ -33,7 +33,7 @@ jobs:
 
     - name: Compile and Install ldmx-sw
       run: | 
-        just install-denv init configure-clang-lto-fail-on-warning
+        just install-denv init pull ${LDMX_DOCKER_TAG} configure-clang-lto-fail-on-warning
         just build
         just test --output-on-failure
 

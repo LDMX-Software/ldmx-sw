@@ -2,7 +2,7 @@
 namespace simcore {
 
 void BertiniEventTopologyProcess::cleanupSecondaries() {
-  int secondaries{theParticleChange.GetNumberOfSecondaries()};
+  int secondaries{static_cast<int>(theParticleChange.GetNumberOfSecondaries())};
   // Geant4 won't clean up this memory for us by default
   for (int i{0}; i < secondaries; ++i) {
     // disable clang's use-after-free warning for this delete

@@ -32,8 +32,8 @@ class TrackerSD : public SensitiveDetector {
    * @note This is dependent on the naming convention in the GDML!
    */
   virtual bool isSensDet(G4LogicalVolume* volume) const override {
-    return (volume->GetName().contains("Sensor") and
-            volume->GetName().contains(subsystem_));
+    return (G4StrUtil::contains(volume->GetName(), "Sensor") and
+            G4StrUtil::contains(volume->GetName(), subsystem_.c_str()));
   }
 
   /**

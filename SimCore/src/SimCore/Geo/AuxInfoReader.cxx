@@ -16,7 +16,6 @@
 #include "G4ProductionCutsTable.hh"
 #include "G4Region.hh"
 #include "G4RegionStore.hh"
-#include "G4SystemOfUnits.hh"
 #include "G4UniformMagField.hh"
 
 // STL
@@ -251,7 +250,9 @@ void AuxInfoReader::createRegion(const G4String& name,
   // within the region
   //
   // NOLINTBEGIN
-  auto region = new G4Region(name);
+  // G4GDMLParser may have created it already, with zero cuts
+  auto region = G4RegionStore::GetInstance()->GetRegion(name, false);
+  if (region == nullptr) region = new G4Region(name);
   region->SetUserInformation(region_info);
   // To get rid of those pesky G4 warnings
   region->SetProductionCuts(G4ProductionCutsTable::GetProductionCutsTable()

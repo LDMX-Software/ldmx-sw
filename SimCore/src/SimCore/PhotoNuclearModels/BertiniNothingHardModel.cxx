@@ -5,7 +5,7 @@
 namespace simcore {
 
 bool BertiniNothingHardProcess::acceptEvent() const {
-  int secondaries{theParticleChange.GetNumberOfSecondaries()};
+  int secondaries{static_cast<int>(theParticleChange.GetNumberOfSecondaries())};
   for (int i{0}; i < secondaries; ++i) {
     const auto secondary{theParticleChange.GetSecondary(i)->GetParticle()};
     const auto pdg_code{secondary->GetDefinition()->GetPDGEncoding()};
