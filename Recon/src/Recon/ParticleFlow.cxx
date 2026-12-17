@@ -29,20 +29,6 @@ void ParticleFlow::configure(framework::config::Parameters& ps) {
   // Algorithm configuration
   single_particle_ = ps.get<bool>("single_particle");
   use_existing_ecal_clusters_ = ps.get<bool>("use_existing_ecal_clusters");
-<<<<<<< HEAD
-  //#HANS this is strange
-  // Calibration factors, from jason, temperary
-  std::vector<float> em1{250.0,  750.0,  1250.0, 1750.0, 2250.0, 2750.0,
-                         3250.0, 3750.0, 4250.0, 4750.0, 5250.0, 5750.};
-  std::vector<float> em2{1.175, 1.02, 0.99, 0.985, 0.975, 0.975,
-                         0.96,  0.94, 0.87, 0.8,   0.73,  0.665};
-  std::vector<float> h1{25.0,  75.0,  125.0, 175.0, 225.0,
-                        275.0, 325.0, 375.0, 425.0};
-  std::vector<float> h2{8.44,  7.38,  7.76, 8.535, 9.47,
-                        10.45, 10.47, 9.71, 8.87};
-  e_corr_ = new TGraph(em1.size(), em1.data(), em2.data());
-  h_corr_ = new TGraph(h1.size(), h1.data(), h2.data());
-=======
   input_mass_coll_name_ = ps.get<std::string>("input_mass_coll_name");
   input_mass_passname_ = ps.get<std::string>("input_mass_passname");
   link_max_dist_ = ps.get<double>("link_max_dist");
@@ -97,7 +83,6 @@ double ParticleFlow::correction(const std::vector<double>& energies,
   size_t i = hi - energies.begin();
   double t = (energy - energies[i - 1]) / (energies[i] - energies[i - 1]);
   return factors[i - 1] + t * (factors[i] - factors[i - 1]);
->>>>>>> origin/trunk
 }
 
 // produce candidate track info
@@ -641,7 +626,7 @@ void ParticleFlow::produce(framework::Event& event) {
 
     //
     // track / ecal cluster arbitration
-    // #HANS it might be that these needs to be sorted first in order to make sence
+    //
     std::vector<bool> tk_is_em_linked(tracks.size(), false);
     std::vector<bool> em_is_tk_linked(ecal_clusters.size(), false);
     std::map<int, int> tk_em_pairs{};

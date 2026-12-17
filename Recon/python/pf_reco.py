@@ -59,11 +59,6 @@ class PFTrackProducer(Processor):
     do_electron_tracking: bool = False
     min_electron_momentum_z: float = 2500.0
     max_electron_track_id: int = 30
-<<<<<<< HEAD
-    # strip the OverlayProducer bitwise encoding (version/event-index bits)
-    # from track IDs before applying the trackID-based selection cuts
-    decode_overlay_track_ids: bool = False
-=======
     # reco mode
     reco_track_coll_name: str = "RecoilTracksClean"
     reco_track_pass_name: str = ""
@@ -72,7 +67,6 @@ class PFTrackProducer(Processor):
     min_momentum: float = 0.0  # MeV at Ecal face
     max_shared_frac: float = 0.5  # drop tracks sharing more hits with a better one
     output_track_coll_name: str = "PFTracks"
->>>>>>> origin/trunk
 
 
 @processor("recon::ParticleFlow", "Recon")

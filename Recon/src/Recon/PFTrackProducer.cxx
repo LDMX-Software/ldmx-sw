@@ -17,16 +17,12 @@ void PFTrackProducer::configure(framework::config::Parameters& ps) {
   do_electron_tracking_ = ps.get<bool>("do_electron_tracking");
   min_electron_momentum_z_ = ps.get<double>("min_electron_momentum_z");
   max_electron_track_id_ = ps.get<int>("max_electron_track_id");
-<<<<<<< HEAD
-  decode_overlay_track_ids_ = ps.get<bool>("decode_overlay_track_ids");
-=======
   reco_track_coll_name_ = ps.get<std::string>("reco_track_coll_name");
   reco_track_pass_name_ = ps.get<std::string>("reco_track_pass_name");
   min_n_hits_ = ps.get<int>("min_n_hits");
   max_chi2_ndf_ = ps.get<double>("max_chi2_ndf");
   min_momentum_ = ps.get<double>("min_momentum");
   max_shared_frac_ = ps.get<double>("max_shared_frac");
->>>>>>> origin/trunk
 }
 
 namespace {
@@ -35,13 +31,6 @@ double getP(const std::vector<double>& pxyz) {
   return sqrt(pow(pxyz[0], 2) + pow(pxyz[1], 2) + pow(pxyz[2], 2));
 }
 
-<<<<<<< HEAD
-// Undo the bitwise track ID encoding applied by OverlayProducer:
-// version tag in bits 27-31, event index in bits 24-26, original
-// track ID in bits 0-23. Only strips the top bits; a no-op for
-// plain (unencoded) track IDs below 2^24.
-int decodeTrackID(int track_id) { return track_id & 0x00FFFFFF; }
-=======
 double getP(const ldmx::Track& tk) {
   auto pxyz = tk.getMomentum(ldmx::AtECAL);
   return pxyz.empty() ? 0. : getP(pxyz);
@@ -81,7 +70,6 @@ ldmx::Track trackFromSPHit(const ldmx::SimTrackerHit& sp_hit) {
 }
 
 }  // namespace
->>>>>>> origin/trunk
 
 void PFTrackProducer::produce(framework::Event& event) {
   if (truth_tracking_)
@@ -99,53 +87,6 @@ void PFTrackProducer::produceTruth(framework::Event& event) {
   const auto ecal_sp_hits = event.getCollection<ldmx::SimTrackerHit>(
       input_track_coll_name_, input_pass_name_);
 
-<<<<<<< HEAD
-  std::vector<ldmx::SimTrackerHit> pf_tracks;
-  if (truth_tracking_) {
-    for (const auto& sp_hit : ecal_sp_hits) {
-      if (sp_hit.getPdgID() == 22 || sp_hit.getPdgID() == 2112) continue;
-      if (fabs(240 - sp_hit.getPosition()[2]) > 0.1) continue;
-
-      // recover the original track ID if the input was overlay-encoded
-      int track_id;
-      if (decode_overlay_track_ids_) {
-        track_id = decodeTrackID(sp_hit.getTrackID());
-      } else {
-        track_id = sp_hit.getTrackID();
-      }
-      
-      if (do_electron_tracking_) {  // only select electron SP hits_
-        if (sp_hit.getPdgID() != 11) continue;
-        if (track_id < 2 &&
-            sp_hit.getMomentum()[2] > min_electron_momentum_z_) {
-          // this is almost guaranteed to be a pileup beam electron! keep it
-          ldmx::SimTrackerHit kept{sp_hit};
-          kept.setTrackID(track_id);
-          pf_tracks.push_back(kept);
-          ldmx_log(debug) << "Added beam electron SP hit: trackID=" << track_id
-                          << ", pz = " << sp_hit.getMomentum()[2];
-        } else if (track_id <= max_electron_track_id_ &&
-                   sp_hit.getMomentum()[2] > 5) {
-          // require more than minimum forward momentum to catch recoil electron
-          // candidates
-          ldmx::SimTrackerHit kept{sp_hit};
-          kept.setTrackID(track_id);
-          pf_tracks.push_back(kept);
-          ldmx_log(debug) << "Adding SP hit: trackID=" << track_id
-                          << ", pdgID= " << sp_hit.getPdgID()
-                          << ", pz = " << sp_hit.getMomentum()[2];
-          continue;
-        }
-      }  // if electron tracking
-      else {
-        if (track_id != 1 || fabs(240 - sp_hit.getPosition()[2]) > 0.1 ||
-            sp_hit.getMomentum()[2] < 0)
-          continue;
-        ldmx::SimTrackerHit kept{sp_hit};
-        kept.setTrackID(track_id);
-        pf_tracks.push_back(kept);
-        ldmx_log(debug) << "Adding SP hit: trackID=" << track_id
-=======
   std::vector<ldmx::Track> pf_tracks;
   for (const auto& sp_hit : ecal_sp_hits) {
     if (sp_hit.getPdgID() == 22 || sp_hit.getPdgID() == 2112) continue;
@@ -165,7 +106,6 @@ void PFTrackProducer::produceTruth(framework::Event& event) {
         // candidates
         pf_tracks.push_back(trackFromSPHit(sp_hit));
         ldmx_log(debug) << "Adding SP hit: trackID=" << sp_hit.getTrackID()
->>>>>>> origin/trunk
                         << ", pdgID= " << sp_hit.getPdgID()
                         << ", pz = " << sp_hit.getMomentum()[2];
         continue;

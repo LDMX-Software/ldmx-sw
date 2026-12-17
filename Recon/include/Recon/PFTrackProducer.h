@@ -53,11 +53,6 @@ class PFTrackProducer : public framework::Producer {
   double min_electron_momentum_z_{};
   // maximum trackID allowed for beam electron selection
   int max_electron_track_id_{};
-<<<<<<< HEAD
-  // decode track IDs that were bitwise-encoded by OverlayProducer
-  // (version tag in bits 27-31, event index in bits 24-26)
-  bool decode_overlay_track_ids_{};
-=======
 
   // reco mode
   // name and pass of the reconstructed track collection
@@ -71,7 +66,6 @@ class PFTrackProducer : public framework::Producer {
   double min_momentum_{};
   // max fraction of hits shared with a better track before dropping
   double max_shared_frac_{};
->>>>>>> origin/trunk
 };
 }  // namespace recon
 
