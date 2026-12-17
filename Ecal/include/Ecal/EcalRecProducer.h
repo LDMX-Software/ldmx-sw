@@ -126,6 +126,12 @@ class EcalRecProducer : public framework::Producer {
   /// event header float parameter holding the event phase [ns]
   std::string phase_name_;
 
+  /// Name of the channel quality table, empty for none
+  std::string quality_name_;
+
+  /// STATUS bits that drop a digi
+  int quality_mask_{15};
+
   std::mt19937 rng_;
 };
 }  // namespace ecal

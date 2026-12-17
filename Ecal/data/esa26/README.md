@@ -47,6 +47,10 @@ cosmic stand (one HD module per layer, module 0).
 The EcalReconConditions (pedestals, gains) live in
 [conditions-data](https://github.com/LDMX-Software/conditions-data) under
 `Ecal/esa26`, loaded by `LDMX.Ecal.esa26_conditions.esa26_recon_conditions()`.
+So does the channel quality (`esa26_quality()`, STATUS bits per cell: not read
+out, dead, noisy, bad ROC half), generated from this cell map; with
+`quality_name="EcalChannelQuality"` the ECal digi and rec producers drop those
+cells, so the simulation has the live area of the data.
 
 Geometry: `ldmx-esa-cosmic26-v2` places these cells without `flip_x`. With
 the corrected ESA26 HCal map (planes 3, 4, 6, 8 and the ROC1 planes 10, 12),

@@ -138,8 +138,17 @@ class EcalDigiProducer : public framework::Producer {
   /// Noise class index of each channel, filled when there is more than one
   std::unordered_map<unsigned int, std::size_t> noise_class_of_;
 
-  /// Channels with no readout at all
+  /// Channels with no readout at all, from the config
+  std::set<unsigned int> config_masked_;
+
+  /// Channels with no readout at all in this run (config + quality)
   std::set<unsigned int> masked_channels_;
+
+  /// Name of the channel quality table, empty for none
+  std::string quality_name_;
+
+  /// STATUS bits that drop a channel
+  int quality_mask_{15};
 
   /// Generates random numbers for which channels to fill up with noise
   std::mt19937 rng_;

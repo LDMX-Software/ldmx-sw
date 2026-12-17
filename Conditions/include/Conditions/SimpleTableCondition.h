@@ -77,6 +77,11 @@ class BaseTableCondition : public framework::ConditionsObject {
   std::size_t getRowCount() const { return keys_.size(); }
 
   /**
+   * True if the table has a row for the id
+   */
+  bool hasId(unsigned int id) const { return findKey(id) != keys_.size(); }
+
+  /**
    * Set an AND mask to be applied to the id.  Typically used to "flatten" a
    * table in some manner.
    */
