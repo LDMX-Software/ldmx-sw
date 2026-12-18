@@ -1037,11 +1037,15 @@ class EcalRecHitDQM(Processor):
     mip_si_energy : float
         Si energy of one MIP [MeV], the amplitude histogram is in MIPs,
         0.4mm Si by default
+    x_range, y_range : list[float]
+        global hit x and y range [mm] of the position histograms (4 mm bins)
     """
 
     rec_hit_coll: str = "EcalRecHits"
     rec_hit_pass: str = ""
     mip_si_energy: float = 0.104
+    x_range: list[float] = [-300.0, 300.0]
+    y_range: list[float] = [-300.0, 300.0]
 
 
 @processor("dqm::HgcrocPulseTruth", "DQM", "hgcroc_pulse_truth")

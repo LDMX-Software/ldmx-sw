@@ -20,7 +20,7 @@ from LDMX.DQM.dqm import EcalRecHitDQM, ECONDDigiDQM, TrigScintDigiDQM
 from LDMX.Ecal.digi import EcalRecProducer
 from LDMX.Ecal.ecal_detector_map import EcalDetectorMap
 from LDMX.Ecal.ecal_geometry import EcalGeometryProvider
-from LDMX.Ecal.esa26_conditions import esa26_recon_conditions
+from LDMX.Ecal.esa26_conditions import QUALITY, esa26_recon_conditions
 from LDMX.EventBuilder import eventbuilder
 from LDMX.Framework import ldmxcfg
 from LDMX.Packing.decoding import ECONDDecoder
@@ -91,11 +91,19 @@ ecal_rec = [
         rec_hit_coll_name=f"EcalL{L}RecHits",
         # kept when ADC > pedestal + 4 (L1: + 5 or 6)
         fit_zs_threshold=5.5 if L == 1 else 4.5,
+        # drops the bad L1 and L2 ROC halves of run 880
+        quality_name=QUALITY,
     )
     for L, _ in ecal_links
 ]
 ecal_rec_dqm = [
-    EcalRecHitDQM(instance_name=f"ecal_l{L}_rec_dqm", rec_hit_coll=f"EcalL{L}RecHits")
+    EcalRecHitDQM(
+        instance_name=f"ecal_l{L}_rec_dqm",
+        rec_hit_coll=f"EcalL{L}RecHits",
+        # module around (5014, -105) after the 18-Nov alignment
+        x_range=[4888.0, 5140.0],
+        y_range=[-232.0, 20.0],
+    )
     for L, _ in ecal_links
 ]
 
