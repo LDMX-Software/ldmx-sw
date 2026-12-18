@@ -8,7 +8,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
+#include "Conditions/ChannelQuality.h"
 #include "DetDescr/EcalGeometry.h"
 #include "DetDescr/EcalID.h"
 #include "Ecal/EcalReconConditions.h"
@@ -47,6 +49,8 @@ void EcalRecProducer::configure(framework::config::Parameters& ps) {
   fit_zs_threshold_ = ps.get<double>("fit_zs_threshold", 0.);
   phase_resolution_ = ps.get<double>("phase_resolution", 0.);
   phase_name_ = ps.get<std::string>("phase_name", "ecal_digi_phase");
+  quality_name_ = ps.get<std::string>("quality_name", "");
+  quality_mask_ = ps.get<int>("quality_mask", 15);
   if (amplitude_method_ == "fit") {
     auto shape = ps.get<std::vector<double>>("pulse_shape");
     if (shape.size() != 5) {
@@ -95,6 +99,13 @@ void EcalRecProducer::produce(framework::Event& event) {
       getCondition<conditions::DoubleTableCondition>(
           EcalReconConditions::CONDITIONS_NAME));
 
+  // bad channels give no rec hits
+  std::optional<conditions::ChannelQuality> quality;
+  if (!quality_name_.empty()) {
+    quality.emplace(
+        getCondition<conditions::IntegerTableCondition>(quality_name_));
+  }
+
   std::vector<ldmx::EcalHit> ecal_rec_hits;
   auto ecal_digis = event.getObject<ldmx::HgcrocDigiCollection>(
       digi_coll_name_, digi_pass_name_);
@@ -111,6 +122,7 @@ void EcalRecProducer::produce(framework::Event& event) {
   }
   // loop through digis
   for (auto digi : ecal_digis) {
+    if (quality && quality->isBad(digi.id(), quality_mask_)) continue;
     // ID from first digi sample
     //  assuming rest of samples have same ID
     ldmx::EcalID id(digi.id());

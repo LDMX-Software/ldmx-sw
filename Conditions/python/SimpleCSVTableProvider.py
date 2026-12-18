@@ -10,6 +10,12 @@ from LDMX.Framework import (
 )
 
 
+CONDITIONS_DATA = (
+    "https://raw.githubusercontent.com/LDMX-Software/conditions-data/refs/heads/main/"
+)
+"""main of the conditions-data repository, base URL of relative entries"""
+
+
 @parameter_set
 class SimpleCSVTableEntry:
     """One entry in the providing table
@@ -126,3 +132,63 @@ def simple_csv_double_table_provider(obj_name, columns):
 def simple_csv_integer_table_provider(obj_name, columns):
     """Factory for a SimpleCSVTableProvider for tables of integers"""
     return SimpleCSVTableProvider(obj_name=obj_name, data_type="int", columns=columns)
+
+
+def read_table(entries_url, run, base_url="", is_data=True):
+    """Rows of the table valid for a run, outside fire (e.g. analysis scripts)
+
+    Same rules as SimpleCSVTableProvider with an index CSV: the first index row
+    whose run range (-1 = open) and RUNTYPE cover the run, URLs without
+    "://" get base_url prepended.
+
+    Parameters
+    ----------
+    entries_url : str
+        index CSV (FIRST_RUN, LAST_RUN, RUNTYPE, URL)
+    run : int
+        run number
+    base_url : str
+        conditions base URL, e.g. https://... or file:///path/
+    is_data : bool
+        data (RUNTYPE DATA or ANY) or simulation (MC or ANY)
+
+    Returns
+    -------
+    dict
+        raw detector ID -> {column: value}, empty if no entry covers the run
+    """
+    import csv
+    import io
+    import urllib.request
+
+    def fetch(url):
+        if "://" not in url:
+            url = base_url + url
+        with urllib.request.urlopen(url) as f:
+            text = f.read().decode()
+        return csv.DictReader(
+            io.StringIO(
+                "\n".join(
+                    line for line in text.splitlines() if not line.startswith("#")
+                )
+            )
+        )
+
+    def number(v):
+        try:
+            return int(v, 0)
+        except ValueError:
+            return float(v)
+
+    for e in fetch(entries_url):
+        e = {k.upper(): v for k, v in e.items()}
+        first, last = int(e["FIRST_RUN"]), int(e["LAST_RUN"])
+        if (first >= 0 and run < first) or (last >= 0 and run > last):
+            continue
+        if e["RUNTYPE"].upper() == ("MC" if is_data else "DATA"):
+            continue
+        return {
+            int(r.pop("DetID"), 0): {k: number(v) for k, v in r.items()}
+            for r in fetch(e["URL"])
+        }
+    return {}

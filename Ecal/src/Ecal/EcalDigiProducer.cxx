@@ -14,6 +14,7 @@
 #include <set>  //for tracking used detector IDs
 #include <string>
 
+#include "Conditions/ChannelQuality.h"
 #include "DetDescr/EcalGeometry.h"
 #include "DetDescr/EcalID.h"
 #include "Framework/RandomNumberSeedService.h"
@@ -53,10 +54,21 @@ void EcalDigiProducer::configure(framework::config::Parameters& ps) {
   time_phase_width_ = ps.get<double>("time_phase_width", 0.);
   time_phase_offset_ = ps.get<double>("time_phase_offset", 0.);
   auto masked = ps.get<std::vector<int>>("masked_channels", {});
-  masked_channels_ = std::set<unsigned int>(masked.begin(), masked.end());
+  config_masked_ = std::set<unsigned int>(masked.begin(), masked.end());
+  quality_name_ = ps.get<std::string>("quality_name", "");
+  quality_mask_ = ps.get<int>("quality_mask", 15);
 }
 
 void EcalDigiProducer::onNewRun(const ldmx::RunHeader&) {
+  // channels without readout in this run
+  masked_channels_ = config_masked_;
+  if (!quality_name_.empty()) {
+    conditions::ChannelQuality quality(
+        getCondition<conditions::IntegerTableCondition>(quality_name_));
+    for (auto id : quality.badIds(quality_mask_)) masked_channels_.insert(id);
+    ldmx_log(info) << masked_channels_.size() << " masked channels ("
+                   << quality_name_ << " STATUS & " << quality_mask_ << ")";
+  }
   const auto& rseed = getCondition<framework::RandomNumberSeedService>(
       framework::RandomNumberSeedService::CONDITIONS_OBJECT_NAME);
   // Random number generator for layer_ / module_ / cell

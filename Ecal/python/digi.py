@@ -155,6 +155,12 @@ class EcalDigiProducer(Processor):
         Fixed time shift [ns] added to the event phase, 0 for none
     masked_channels : list of int
         Raw EcalIDs of channels without any readout (no hits, no noise)
+    quality_name : str
+        Channel quality table (STATUS column, e.g. esa26_quality()); its
+        channels with STATUS & quality_mask are masked too, empty for none
+    quality_mask : int
+        STATUS bits that mask a channel: 1 not read out, 2 dead,
+        4 noisy or excluded, 8 bad ROC half
     zero_suppresion : bool
         Should we suppress pure noise "hits" below readout threshold?
     input_coll_name : str
@@ -173,6 +179,8 @@ class EcalDigiProducer(Processor):
     time_phase_width: float = 0.0
     time_phase_offset: float = 0.0
     masked_channels: list[int] = []
+    quality_name: str = ""
+    quality_mask: int = 15
     zero_suppression: bool = True
     input_coll_name: str = "EcalSimHits"
     input_pass_name: str = ""
@@ -263,6 +271,11 @@ class EcalRecProducer(Processor):
     phase_name : str
         Event header float parameter with the event phase [ns], the digi
         truth by default, e.g. from HCal TOA for data
+    quality_name : str
+        Channel quality table (STATUS column, e.g. esa26_quality()); digis
+        of channels with STATUS & quality_mask give no rec hit, empty for none
+    quality_mask : int
+        STATUS bits that drop a digi, see EcalDigiProducer
     pulse_shape : list of floats
         Pulse shape for the fit, same order as the emulator
         [rate_up_slope, time_up_slope, rate_dn_slope, time_dn_slope, time_peak]
@@ -289,6 +302,8 @@ class EcalRecProducer(Processor):
     fit_zs_threshold: float = 0.0
     phase_resolution: float = 0.0
     phase_name: str = "ecal_digi_phase"
+    quality_name: str = ""
+    quality_mask: int = 15
     pulse_shape: list[float] = ecal_pulse_shape
 
     @staticmethod

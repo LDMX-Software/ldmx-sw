@@ -1,5 +1,8 @@
 #include "Hcal/HcalSingleEndRecProducer.h"
 
+#include <optional>
+
+#include "Conditions/ChannelQuality.h"
 #include "DetDescr/HcalDigiID.h"
 #include "DetDescr/HcalGeometry.h"
 #include "DetDescr/HcalID.h"
@@ -71,6 +74,8 @@ void HcalSingleEndRecProducer::configure(framework::config::Parameters& p) {
   pe_per_mip_ = p.get<double>("pe_per_mip");
   mip_energy_ = p.get<double>("mip_energy");
   clock_cycle_ = p.get<double>("clock_cycle");
+  quality_name_ = p.getParameter("quality_name", quality_name_);
+  quality_mask_ = p.getParameter("quality_mask", quality_mask_);
 }
 
 void HcalSingleEndRecProducer::produce(framework::Event& event) {
@@ -87,7 +92,15 @@ void HcalSingleEndRecProducer::produce(framework::Event& event) {
 
   isoi_ = hcal_digis.getSampleOfInterestIndex();
 
+  // bad bar ends give no rec hits
+  std::optional<conditions::ChannelQuality> quality;
+  if (!quality_name_.empty()) {
+    quality.emplace(
+        getCondition<conditions::IntegerTableCondition>(quality_name_));
+  }
+
   for (auto const& digi : hcal_digis) {
+    if (quality && quality->isBad(digi.id(), quality_mask_)) continue;
     ldmx::HcalDigiID id_digi(digi.id());
     ldmx::HcalID id(id_digi.section(), id_digi.layer(), id_digi.strip());
 
