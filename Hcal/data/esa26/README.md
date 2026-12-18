@@ -85,3 +85,10 @@ up in 99% of the events.
 **Provisional:** the drawings fix left/right only relative to the front.
 Front is taken at -y (right at +x). If the front is at +y, the strip order
 and the two ends flip in every layer.
+
+The bar end quality per run range (not read out, dead, no hits) lives in
+[conditions-data](https://github.com/LDMX-Software/conditions-data) under
+`Hcal/esa26/quality`, generated from this map and loaded by
+`LDMX.Hcal.conditions.esa26_quality()`; with
+`quality_name="HcalChannelQuality"` `HcalDigiProducer` and
+`HcalSingleEndRecProducer` drop those ends.

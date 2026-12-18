@@ -9,6 +9,7 @@
 
 #include "Hcal/HcalDigiProducer.h"
 
+#include "Conditions/ChannelQuality.h"
 #include "DetDescr/HcalDigiID.h"
 #include "DetDescr/HcalGeometry.h"
 #include "DetDescr/HcalID.h"
@@ -102,9 +103,20 @@ void HcalDigiProducer::configure(framework::config::Parameters& ps) {
       time_spread_per_spill.get<std::vector<double>>("parameters");
   do_time_spread_per_spill_ = kind != -1;
   time_spread_per_spill_type_ = static_cast<TimeSpreadType>(kind);
+
+  quality_name_ = ps.get<std::string>("quality_name", "");
+  quality_mask_ = ps.get<int>("quality_mask", 15);
 }
 
 void HcalDigiProducer::onNewRun(const ldmx::RunHeader&) {
+  masked_.clear();
+  if (!quality_name_.empty()) {
+    conditions::ChannelQuality quality(
+        getCondition<conditions::IntegerTableCondition>(quality_name_));
+    for (auto id : quality.badIds(quality_mask_)) masked_.insert(id);
+    ldmx_log(info) << masked_.size() << " masked bar ends (" << quality_name_
+                   << " STATUS & " << quality_mask_ << ")";
+  }
   // rms noise in mV
   noise_generator_->setNoise(gain_ * noise_rms_);
   // mean noise amplitude (if using Gaussian Model for the noise) in mV
@@ -328,23 +340,29 @@ void HcalDigiProducer::produce(framework::Event& event) {
       bool neg_end_activity =
           hgcroc_->digitize(negend_id.raw(), pulses_negend, digi_to_add_negend);
 
-      if (pos_end_activity && neg_end_activity && zero_suppression_) {
-        hcal_digis.addDigi(posend_id.raw(), digi_to_add_posend);
-        hcal_digis.addDigi(negend_id.raw(), digi_to_add_negend);
+      // a masked end gives no digi and does not veto the other end
+      bool pos_masked = masked_.count(posend_id.raw()) > 0;
+      bool neg_masked = masked_.count(negend_id.raw()) > 0;
+      if ((pos_end_activity || pos_masked) &&
+          (neg_end_activity || neg_masked) && zero_suppression_) {
+        if (!pos_masked)
+          hcal_digis.addDigi(posend_id.raw(), digi_to_add_posend);
+        if (!neg_masked)
+          hcal_digis.addDigi(negend_id.raw(), digi_to_add_negend);
       }  // If zeroSuppression == true, Back Hcal needs to digitize both
          // pulses or none
 
       if (!zero_suppression_) {
-        if (pos_end_activity) {
+        if (pos_end_activity && !pos_masked) {
           hcal_digis.addDigi(posend_id.raw(), digi_to_add_posend);
-        } else {
+        } else if (!pos_masked) {
           std::vector<ldmx::HgcrocDigiCollection::Sample> digi =
               hgcroc_->noiseDigi(posend_id.raw(), 0.0);
           hcal_digis.addDigi(posend_id.raw(), digi);
         }
-        if (neg_end_activity) {
+        if (neg_end_activity && !neg_masked) {
           hcal_digis.addDigi(negend_id.raw(), digi_to_add_negend);
-        } else {
+        } else if (!neg_masked) {
           std::vector<ldmx::HgcrocDigiCollection::Sample> digi =
               hgcroc_->noiseDigi(negend_id.raw(), 0.0);
           hcal_digis.addDigi(negend_id.raw(), digi);
@@ -363,6 +381,7 @@ void HcalDigiProducer::produce(framework::Event& event) {
       }
       if (is_posend) {
         ldmx::HcalDigiID digi_id(section, layer, strip, 0);
+        if (masked_.count(digi_id.raw())) continue;
         if (hgcroc_->digitize(digi_id.raw(), pulses_posend, digi_to_add)) {
           hcal_digis.addDigi(digi_id.raw(), digi_to_add);
         } else if (!zero_suppression_) {
@@ -372,6 +391,7 @@ void HcalDigiProducer::produce(framework::Event& event) {
         }
       } else {
         ldmx::HcalDigiID digi_id(section, layer, strip, 1);
+        if (masked_.count(digi_id.raw())) continue;
         if (hgcroc_->digitize(digi_id.raw(), pulses_negend, digi_to_add)) {
           hcal_digis.addDigi(digi_id.raw(), digi_to_add);
         } else if (!zero_suppression_) {
@@ -500,15 +520,22 @@ void HcalDigiProducer::produce(framework::Event& event) {
               digi_to_add_negend;
           ldmx::HcalDigiID posend_id(section_id, layer_id, strip_id, 0);
           ldmx::HcalDigiID negend_id(section_id, layer_id, strip_id, 1);
-          if (hgcroc_->digitize(posend_id.raw(), fake_pulse,
-                                digi_to_add_posend) &&
-              hgcroc_->digitize(negend_id.raw(), fake_pulse,
-                                digi_to_add_negend)) {
-            hcal_digis.addDigi(posend_id.raw(), digi_to_add_posend);
-            hcal_digis.addDigi(negend_id.raw(), digi_to_add_negend);
+          bool pos_masked = masked_.count(posend_id.raw()) > 0;
+          bool neg_masked = masked_.count(negend_id.raw()) > 0;
+          if ((hgcroc_->digitize(posend_id.raw(), fake_pulse,
+                                 digi_to_add_posend) ||
+               pos_masked) &&
+              (hgcroc_->digitize(negend_id.raw(), fake_pulse,
+                                 digi_to_add_negend) ||
+               neg_masked)) {
+            if (!pos_masked)
+              hcal_digis.addDigi(posend_id.raw(), digi_to_add_posend);
+            if (!neg_masked)
+              hcal_digis.addDigi(negend_id.raw(), digi_to_add_negend);
           }
         } else {
           std::vector<ldmx::HgcrocDigiCollection::Sample> digi_to_add;
+          if (masked_.count(noise_id)) continue;
           if (hgcroc_->digitize(noise_id, fake_pulse, digi_to_add)) {
             hcal_digis.addDigi(noise_id, digi_to_add);
           }
@@ -521,7 +548,8 @@ void HcalDigiProducer::produce(framework::Event& event) {
         // different ends of the bar)
         ldmx::HcalID detid(digi_id.section(), digi_id.layer(), digi_id.strip());
         unsigned int rawdet_id = detid.raw();
-        if (hits_by_id.find(rawdet_id) == hits_by_id.end()) {
+        if (hits_by_id.find(rawdet_id) == hits_by_id.end() &&
+            !masked_.count(digi_id.raw())) {
           std::vector<ldmx::HgcrocDigiCollection::Sample> digi =
               hgcroc_->noiseDigi(digi_id.raw(), 0.0);
           hcal_digis.addDigi(digi_id.raw(), digi);

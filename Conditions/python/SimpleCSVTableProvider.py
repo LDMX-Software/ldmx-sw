@@ -10,6 +10,12 @@ from LDMX.Framework import (
 )
 
 
+CONDITIONS_DATA = (
+    "https://raw.githubusercontent.com/LDMX-Software/conditions-data/refs/heads/main/"
+)
+"""main of the conditions-data repository, base URL of relative entries"""
+
+
 @parameter_set
 class SimpleCSVTableEntry:
     """One entry in the providing table

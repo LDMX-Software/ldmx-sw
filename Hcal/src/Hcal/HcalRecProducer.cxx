@@ -190,6 +190,13 @@ void HcalRecProducer::produce(framework::Event& event) {
 
     // double readout
     if (hcal_geometry.isDoubleEnded(id.section())) {
+      // a lone end (other end masked) gives no rec hit
+      if (i_digi + 1 >= num_digi_hits || id_posend.end() != 0 ||
+          ldmx::HcalDigiID(hcal_digis.getDigi(i_digi + 1).id()) !=
+              ldmx::HcalDigiID(id.section(), id.layer(), id.strip(), 1)) {
+        i_digi++;
+        continue;
+      }
       auto digi_negend = hcal_digis.getDigi(i_digi + 1);
       ldmx::HcalDigiID id_negend(digi_negend.id());
 

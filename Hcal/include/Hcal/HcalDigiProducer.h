@@ -6,6 +6,7 @@
 //----------------//
 #include <memory>  //for smart pointers
 #include <random>  //for random num generators
+#include <set>
 
 //----------//
 //   LDMX   //
@@ -145,6 +146,15 @@ class HcalDigiProducer : public framework::Producer {
 
   /// Generates Gaussian noise on top of real hits_
   std::mt19937 rng_;
+
+  /// Name of the channel quality table, empty for none
+  std::string quality_name_;
+
+  /// STATUS bits that drop a bar end
+  int quality_mask_{15};
+
+  /// Bar ends (HcalDigiID) without readout in this run
+  std::set<unsigned int> masked_;
 };
 }  // namespace hcal
 

@@ -1,16 +1,12 @@
 """ECal reconstruction conditions for the ESA 2026 cosmic stand"""
 
 from LDMX.Conditions.SimpleCSVTableProvider import (
+    CONDITIONS_DATA,
     read_table,
     simple_csv_double_table_provider,
     simple_csv_integer_table_provider,
 )
 from LDMX.Ecal.ecal_geometry import EcalGeometryProvider
-
-
-CONDITIONS_DATA = (
-    "https://raw.githubusercontent.com/LDMX-Software/conditions-data/refs/heads/main/"
-)
 
 
 QUALITY = "EcalChannelQuality"

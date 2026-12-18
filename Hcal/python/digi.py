@@ -174,6 +174,13 @@ class HcalDigiProducer(Processor):
         time spread to apply to each hit within an event
     time_spread_per_spill: DigiTimeSpread
         time spread to apply uniformly within each spill
+    quality_name : str
+        Channel quality table (STATUS column, e.g. conditions.esa26_quality());
+        bar ends with STATUS & quality_mask give no digi and do not veto the
+        other end of the bar, empty for none
+    quality_mask : int
+        STATUS bits that mask a bar end: 1 not read out, 2 dead,
+        4 noisy or excluded, 8 bad ROC half
     """
 
     hgcroc: HgcrocEmulator = field(default_factory=hcal_hgcroc_emulator)
@@ -193,6 +200,8 @@ class HcalDigiProducer(Processor):
     time_of_flight_correction: bool = True
     time_spread_per_hit: DigiTimeSpread = field(default_factory=DigiTimeSpread.none)
     time_spread_per_spill: DigiTimeSpread = field(default_factory=DigiTimeSpread.none)
+    quality_name: str = ""
+    quality_mask: int = 15
 
 
 @processor("hcal::HcalRecProducer", "Hcal")
@@ -280,6 +289,11 @@ class HcalSingleEndRecProducer(Processor):
        Name of digi collection
     rec_coll_name: str
        Name of rechit collection
+    quality_name: str
+       Channel quality table (STATUS column); digis of bar ends with
+       STATUS & quality_mask give no rec hit, empty for none
+    quality_mask: int
+       STATUS bits that drop a digi, see HcalDigiProducer
     """
 
     mip_energy: float = mip_energy
@@ -288,6 +302,8 @@ class HcalSingleEndRecProducer(Processor):
     coll_name: str = "HcalDigis"
     pass_name: str = ""
     rec_coll_name: str = "HcalRecHits"
+    quality_name: str = ""
+    quality_mask: int = 15
 
 
 @processor("hcal::HcalDoubleEndRecProducer", "Hcal")
