@@ -31,6 +31,9 @@ class EventBuilder(Processor):
         Binary event output, empty to disable.
     performance_file : str
         Performance metrics CSV, empty to disable.
+    run_header_{int,float,string}_{names,values} : list
+        Parameters put into the run header at the start of the run, filled
+        with add_run_header (e.g. the per-run detector status).
     """
 
     dat_file: str = ""
@@ -41,6 +44,28 @@ class EventBuilder(Processor):
     min_subsystems: int = 2
     binary_file: str = "events.bin"
     performance_file: str = "event_performance.csv"
+    run_header_int_names: list[str] = []
+    run_header_int_values: list[int] = []
+    run_header_float_names: list[str] = []
+    run_header_float_values: list[float] = []
+    run_header_string_names: list[str] = []
+    run_header_string_values: list[str] = []
+
+    def add_run_header(self, name, value):
+        """Put name = value into the run header (int, float or str)"""
+        kind = (
+            "int"
+            if isinstance(value, (bool, int))
+            else "float"
+            if isinstance(value, float)
+            else "string"
+        )
+        names = f"run_header_{kind}_names"
+        values = f"run_header_{kind}_values"
+        cast = {"int": int, "float": float, "string": str}[kind]
+        # fresh lists, never mutate a default in place
+        setattr(self, names, getattr(self, names) + [name])
+        setattr(self, values, getattr(self, values) + [cast(value)])
 
 
 def from_dat_file(

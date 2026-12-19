@@ -9,6 +9,7 @@
 #include <iostream>
 #include <set>
 #include <stdexcept>
+#include <type_traits>
 #include <vector>
 
 #include "EventBuilder/Event/GenericDataBlock.h"
@@ -84,6 +85,24 @@ void EventBuilder::configure(framework::config::Parameters& ps) {
     m_performance_file_ = ps.get<std::string>("performance_file");
   }
 
+  // run header parameters as parallel name/value lists per type
+  auto pairs = [&ps](const std::string& kind, auto& out) {
+    using T = typename std::decay_t<decltype(out)>::value_type::second_type;
+    const std::string names{"run_header_" + kind + "_names"},
+        values{"run_header_" + kind + "_values"};
+    if (not ps.exists(names)) return;
+    auto n = ps.get<std::vector<std::string>>(names);
+    auto v = ps.get<std::vector<T>>(values);
+    if (n.size() != v.size()) {
+      EXCEPTION_RAISE("BadConf",
+                      names + " and " + values + " have different lengths");
+    }
+    for (std::size_t i{0}; i < n.size(); i++) out.emplace_back(n[i], v[i]);
+  };
+  pairs("int", m_run_header_ints_);
+  pairs("float", m_run_header_floats_);
+  pairs("string", m_run_header_strings_);
+
   ldmx_log(info) << "configure(): dat_file='" << m_input_file_
                  << "' output_name='" << m_output_name_
                  << "' verbose_parse=" << (m_verbose_parse_ ? "true" : "false")
@@ -113,6 +132,15 @@ void EventBuilder::configure(framework::config::Parameters& ps) {
   m_window_start_time_ = m_start_time_;
   m_window_events_count_ = 0;
   m_window_bytes_read_ = 0;
+}
+
+void EventBuilder::beforeNewRun(ldmx::RunHeader& header) {
+  for (const auto& [name, value] : m_run_header_ints_)
+    header.setIntParameter(name, value);
+  for (const auto& [name, value] : m_run_header_floats_)
+    header.setFloatParameter(name, value);
+  for (const auto& [name, value] : m_run_header_strings_)
+    header.setStringParameter(name, value);
 }
 
 void EventBuilder::produce(framework::Event& event) {

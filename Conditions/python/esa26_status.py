@@ -62,3 +62,31 @@ def esa26_run_status(run, base_url=CONDITIONS_DATA):
     """
     t = read_table(STATUS_INDEX, run, base_url)
     return {name: t[i] for name, i in ROWS.items() if i in t}
+
+
+def esa26_status_run_header(producer, run, base_url=CONDITIONS_DATA):
+    """Copy the DetectorStatus of a run into the run header
+
+    Adds "<row> HV", "<row> HV_CHANGED", "<row> READOUT" (int) and
+    "<row> HV_V" (float) for each ROWS entry, and the string "DetectorStatus"
+    (the index used, or "not available" if no entry covers the run), with
+    producer.add_run_header, e.g. on the EventBuilder of a decode config.
+
+    Parameters
+    ----------
+    producer : Processor
+        processor with add_run_header(name, value)
+    run : int
+        run number
+    base_url : str
+        conditions-data location, e.g. file:///path/to/conditions-data/
+    """
+    status = esa26_run_status(run, base_url)
+    producer.add_run_header(
+        "DetectorStatus", STATUS_INDEX if status else "not available"
+    )
+    for name, row in status.items():
+        producer.add_run_header(f"{name} HV", int(row["HV"]))
+        producer.add_run_header(f"{name} HV_V", float(row["HV_V"]))
+        producer.add_run_header(f"{name} HV_CHANGED", int(row["HV_CHANGED"]))
+        producer.add_run_header(f"{name} READOUT", int(row["READOUT"]))

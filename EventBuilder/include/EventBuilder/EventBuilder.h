@@ -2,6 +2,8 @@
 #define EVENTBUILDER_EVENTBUILDER_H
 #include <chrono>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "Event/PhysicsEventData.h"
 #include "FragmentBuffer.h"
@@ -25,9 +27,17 @@ class EventBuilder : public framework::Producer {
 
   void configure(framework::config::Parameters& ps) override;
 
+  /// put the configured run_header_* parameters into the run header
+  void beforeNewRun(ldmx::RunHeader& header) override;
+
   void produce(framework::Event& event) override;
 
  private:
+  /// run header parameters from the configuration, name -> value
+  std::vector<std::pair<std::string, int>> m_run_header_ints_;
+  std::vector<std::pair<std::string, double>> m_run_header_floats_;
+  std::vector<std::pair<std::string, std::string>> m_run_header_strings_;
+
   PhysicsEventData assemblePayload(const std::vector<DataFragment>& fragments);
   void writeEventBinary(const PhysicsEventData& ev,
                         const std::string& path = "events.bin");
