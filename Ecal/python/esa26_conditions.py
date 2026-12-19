@@ -10,7 +10,7 @@ from LDMX.Ecal.ecal_geometry import EcalGeometryProvider
 
 
 QUALITY = "EcalChannelQuality"
-QUALITY_INDEX = "Ecal/esa26/quality/index_v1_0_0.csv"
+QUALITY_INDEX = "Ecal/esa26/quality/index_v1_1_0.csv"
 
 
 def esa26_recon_conditions(base_url=CONDITIONS_DATA, alignment=True, quality=True):
