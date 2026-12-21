@@ -54,12 +54,22 @@ int chargeFromPdg(int pdg) {
   }
 }
 
-// Undo the bitwise track ID encoding applied by OverlayProducer:
-// (version tag in bits 27-31, event index in bits 24-26)
-int decodeTrackID(int track_id) { return track_id & 0x00FFFFFF; }
+// Bit layout of the track ID encoding applied by
+// OverlayProducer::encodeTrack (encoding version 1):
+//   bits 27-30 : encoding version (4 bits, values 0-15; bit 31 stays clear)
+//   bits 24-26 : event index (3 bits, values 0-7)
+//   bits  0-23 : original track ID
+constexpr int track_id_value_mask{0x00FFFFFF};
+
+// Undo that bitwise encoding by keeping only the original track ID in the
+// lowest 24 bits. The encoder rejects versions above 15, so the sign bit is
+// never set and the result stays non-negative.
+constexpr int decodeTrackID(int track_id) {
+  return track_id & track_id_value_mask;
+}
 
 // wrap a scoring plane hit into a track with a single AtECAL state.
-ldmx::Track trackFromSPHit(const ldmx::SimTrackerHit& sp_hit, bool decode) {
+ldmx::Track trackFromSPHit(const ldmx::SimTrackerHit& sp_hit, int track_id) {
   ldmx::Track::TrackState ts;
   auto xyz = sp_hit.getPosition();
   ts.pos_ = {xyz[0], xyz[1], xyz[2]};
@@ -67,9 +77,6 @@ ldmx::Track trackFromSPHit(const ldmx::SimTrackerHit& sp_hit, bool decode) {
   ts.ts_type_ = ldmx::AtECAL;
   ldmx::Track tk;
   tk.addTrackState(ts);
-  // recover the original track ID if the input was overlay-encoded
-  const int track_id =
-      decode ? decodeTrackID(sp_hit.getTrackID()) : sp_hit.getTrackID();
   tk.setTrackID(track_id);
   tk.setPdgID(sp_hit.getPdgID());
   tk.setCharge(chargeFromPdg(sp_hit.getPdgID()));
@@ -109,15 +116,14 @@ void PFTrackProducer::produceTruth(framework::Event& event) {
       if (sp_hit.getPdgID() != 11) continue;
       if (track_id < 2 && sp_hit.getMomentum()[2] > min_electron_momentum_z_) {
         // this is almost guaranteed to be a pileup beam electron! keep it
-        pf_tracks.push_back(trackFromSPHit(sp_hit, decode_overlay_track_ids_));
-        ldmx_log(debug) << "Added beam electron SP hit: trackID="
-                        << track_id
+        pf_tracks.push_back(trackFromSPHit(sp_hit, track_id));
+        ldmx_log(debug) << "Added beam electron SP hit: trackID=" << track_id
                         << ", pz = " << sp_hit.getMomentum()[2];
       } else if (track_id <= max_electron_track_id_ &&
                  sp_hit.getMomentum()[2] > 5) {
         // require more than minimum forward momentum to catch recoil electron
         // candidates
-        pf_tracks.push_back(trackFromSPHit(sp_hit, decode_overlay_track_ids_));
+        pf_tracks.push_back(trackFromSPHit(sp_hit, track_id));
         ldmx_log(debug) << "Adding SP hit: trackID=" << track_id
                         << ", pdgID= " << sp_hit.getPdgID()
                         << ", pz = " << sp_hit.getMomentum()[2];
@@ -126,7 +132,7 @@ void PFTrackProducer::produceTruth(framework::Event& event) {
     }  // if electron tracking
     else {
       if (track_id != 1 || sp_hit.getMomentum()[2] < 0) continue;
-      pf_tracks.push_back(trackFromSPHit(sp_hit, decode_overlay_track_ids_));
+      pf_tracks.push_back(trackFromSPHit(sp_hit, track_id));
       ldmx_log(debug) << "Adding SP hit: trackID=" << track_id
                       << ", pdgID= " << sp_hit.getPdgID()
                       << ", pz = " << sp_hit.getMomentum()[2];
