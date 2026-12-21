@@ -277,6 +277,13 @@ class CKFProcessor final : public TrackingGeometryUser {
   // zero field outside the map instead of an out of bounds error
   bool field_zero_outside_{false};
 
+  // offer no measurements on surfaces upstream of each seed's first hit
+  bool skip_layers_before_seed_{false};
+  // surfaces less than this far [mm] upstream of the first seed hit are kept
+  double skip_layers_tolerance_{1.};
+  // seeds that carried no usable hit indices while skip_layers_before_seed_
+  long n_seeds_without_hits_{0};
+
   // field-map CKF failures by error message
   std::map<std::string, int> ckf_errors_;
 

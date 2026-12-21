@@ -8,7 +8,10 @@
 #include "Tracking/geo/DetectorElement.h"
 
 //--- C++ StdLib ---//
+#include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <limits>
 // eN files
 #include <Acts/Geometry/TrackingGeometry.hpp>
 
@@ -338,9 +341,19 @@ void CKFProcessor::produce(framework::Event& event) {
     value_type operator*() const { return value_type{it_->second}; }
   };
 
+  // Position along the beam (ACTS x) below which the current seed is offered
+  // no measurements; -inf unless skip_layers_before_seed_ is set.
+  double veto_upstream_x = -std::numeric_limits<double>::infinity();
+
   auto source_link_accessor = [&](const Acts::Surface& surface)
       -> std::pair<SourceLinkAccIt, SourceLinkAccIt> {
     auto [begin, end] = geo_id_sl_map.equal_range(surface.geometryId());
+    if (skip_layers_before_seed_ &&
+        surface.center(geometryContext())[0] < veto_upstream_x) {
+      // upstream of the seed's first hit: the particle may not have been
+      // there yet, so the surface can only become a hole
+      return {SourceLinkAccIt{end}, SourceLinkAccIt{end}};
+    }
     return {SourceLinkAccIt{begin}, SourceLinkAccIt{end}};
   };
 
@@ -404,6 +417,26 @@ void CKFProcessor::produce(framework::Event& event) {
     ldmx_log(debug) << "  Checking options:  multiple scattering = "
                     << ckf_options.multipleScattering
                     << "  energy loss = " << ckf_options.energyLoss;
+
+    // Search only from this seed's first hit onwards
+    veto_upstream_x = -std::numeric_limits<double>::infinity();
+    if (skip_layers_before_seed_) {
+      double first_x = std::numeric_limits<double>::infinity();
+      for (auto imeas : seed_tracks.at(track_id).getMeasurementsIdxs()) {
+        if (imeas < measurements.size()) {
+          first_x = std::min(
+              first_x, static_cast<double>(
+                           measurements.at(imeas).getGlobalPosition()[0]));
+        }
+      }
+      if (std::isfinite(first_x)) {
+        veto_upstream_x = first_x - skip_layers_tolerance_;
+        ldmx_log(debug) << "  No measurements upstream of x = "
+                        << veto_upstream_x << " mm for this seed";
+      } else {
+        n_seeds_without_hits_++;
+      }
+    }
 
     // Try field-map CKF first
     auto results =
@@ -852,6 +885,12 @@ void CKFProcessor::onProcessEnd() {
   ldmx_log(info) << "--------------------------------- ";
   ldmx_log(info) << "Found " << ntracks_ << " tracks  / " << nseeds_
                  << " nseeds";
+  if (skip_layers_before_seed_ && n_seeds_without_hits_ > 0) {
+    ldmx_log(warn) << n_seeds_without_hits_
+                   << " seeds carried no hit indices, so no layers were "
+                      "skipped for them; set store_seed_hit_indices on the "
+                      "seeder";
+  }
   ldmx_log(info) << "AVG Time/Event: " << std::fixed << std::setprecision(1)
                  << processing_time_ / nevents_ << " ms";
   ldmx_log(info) << "Breakdown::";
@@ -989,6 +1028,9 @@ void CKFProcessor::configure(framework::config::Parameters& parameters) {
 
   use_target_constraint_ = parameters.get<bool>("use_target_constraint", false);
   field_zero_outside_ = parameters.get<bool>("field_zero_outside", false);
+  skip_layers_before_seed_ =
+      parameters.get<bool>("skip_layers_before_seed", false);
+  skip_layers_tolerance_ = parameters.get<double>("skip_layers_tolerance", 1.);
   target_constraint_max_hits_ =
       parameters.get<int>("target_constraint_max_hits", -1);
   target_sigma_extra_ =
