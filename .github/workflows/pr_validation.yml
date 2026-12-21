@@ -10,7 +10,7 @@ on:
     types: [created]
 
 env:
-  LDMX_DOCKER_TAG: ldmx/dev:latest
+  LDMX_DOCKER_TAG: ldmx/dev:iss204-geant4-v11
   LDMX_NUM_EVENTS: 10000
   LDMX_LOG_LEVEL: 1
   REPORTS_REPO: LDMX-Software/validation-reports
@@ -64,7 +64,7 @@ jobs:
  
     - name: Compile and Install ldmx-sw
       run: |
-        just install-denv init configure-force-error
+        just install-denv init pull ${LDMX_DOCKER_TAG} configure-force-error
         just build
       shell: bash
 
@@ -116,7 +116,7 @@ jobs:
           
     - uses: extractions/setup-just@v4
 
-    - run: just install-denv init
+    - run: just install-denv init pull ${LDMX_DOCKER_TAG}
 
     - name: Download ldmx-sw Package
       uses: actions/download-artifact@v8

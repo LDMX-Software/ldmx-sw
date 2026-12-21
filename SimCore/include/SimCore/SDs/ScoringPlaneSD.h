@@ -28,7 +28,7 @@ class ScoringPlaneSD : public SensitiveDetector {
    * Check if the input logical volume is a scoring plane we should include.
    */
   bool isSensDet(G4LogicalVolume* volume) const override {
-    return volume->GetName().contains(match_substr_);
+    return G4StrUtil::contains(volume->GetName(), match_substr_.c_str());
   }
 
   /**

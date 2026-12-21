@@ -46,13 +46,14 @@ class HcalSD : public SensitiveDetector {
    */
   bool isSensDet(G4LogicalVolume* volume) const override {
     auto region = volume->GetRegion();
-    if (region and region->GetName().contains("CalorimeterRegion")) {
+    if (region and
+        G4StrUtil::contains(region->GetName(), "CalorimeterRegion")) {
       const auto name{volume->GetName()};
-      return std::find_if(std::begin(gdml_identifiers_),
-                          std::end(gdml_identifiers_),
-                          [&name](const auto& identifier) {
-                            return name.contains(identifier);
-                          }) != std::end(gdml_identifiers_);
+      return std::find_if(
+                 std::begin(gdml_identifiers_), std::end(gdml_identifiers_),
+                 [&name](const auto& identifier) {
+                   return G4StrUtil::contains(name, identifier.c_str());
+                 }) != std::end(gdml_identifiers_);
     }
     return false;
   }

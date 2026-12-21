@@ -1,6 +1,6 @@
 #include "Biasing/MidShowerNuclearBkgdFilter.h"
 
-#include "G4EventManager.hh"
+#include "G4EventManager.hh"  // IWYU pragma: keep
 #include "G4RunManager.hh"
 #include "G4Step.hh"
 #include "SimCore/G4User/PtrRetrieval.h"
@@ -92,7 +92,7 @@ bool MidShowerNuclearBkgdFilter::isNuclearProcess(
   if (proc) {
     const G4String& proc_name{proc->GetProcessName()};
     for (auto const& option : nuclear_processes_) {
-      if (proc_name.contains(option)) return true;
+      if (G4StrUtil::contains(proc_name, std::string_view(option))) return true;
     }  // loop over nuclear processes
   }  // pointer exists
   return false;

@@ -6,7 +6,7 @@
 namespace simcore {
 
 bool BertiniAtLeastNProductsProcess::acceptEvent() const {
-  int secondaries{theParticleChange.GetNumberOfSecondaries()};
+  int secondaries{static_cast<int>(theParticleChange.GetNumberOfSecondaries())};
   int matching_count{0};
   for (int i{0}; i < secondaries; ++i) {
     const auto secondary{theParticleChange.GetSecondary(i)->GetParticle()};
