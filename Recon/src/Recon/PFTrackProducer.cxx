@@ -59,13 +59,13 @@ int chargeFromPdg(int pdg) {
 //   bits 27-30 : encoding version (4 bits, values 0-15; bit 31 stays clear)
 //   bits 24-26 : event index (3 bits, values 0-7)
 //   bits  0-23 : original track ID
-constexpr int track_id_value_mask{0x00FFFFFF};
+constexpr int TRACK_ID_VALUE_MASK{0x00FFFFFF};
 
 // Undo that bitwise encoding by keeping only the original track ID in the
 // lowest 24 bits. The encoder rejects versions above 15, so the sign bit is
 // never set and the result stays non-negative.
 constexpr int decodeTrackID(int track_id) {
-  return track_id & track_id_value_mask;
+  return track_id & TRACK_ID_VALUE_MASK;
 }
 
 // wrap a scoring plane hit into a track with a single AtECAL state.
