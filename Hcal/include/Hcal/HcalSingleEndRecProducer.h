@@ -23,6 +23,10 @@ class HcalSingleEndRecProducer : public framework::Producer {
   double clock_cycle_;
   /// sample of interest index_
   unsigned int isoi_;
+  /// name of the channel quality table, empty for none
+  std::string quality_name_{""};
+  /// STATUS bits that drop a digi
+  int quality_mask_{15};
 
  private:
   /**

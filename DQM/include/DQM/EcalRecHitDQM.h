@@ -1,6 +1,8 @@
 #ifndef DQM_ECALRECHITDQM_H
 #define DQM_ECALRECHITDQM_H
 
+#include <vector>
+
 #include "Framework/Configure/Parameters.h"
 #include "Framework/Event.h"
 #include "Framework/EventProcessor.h"
@@ -10,7 +12,8 @@ namespace dqm {
 /**
  * Histograms of ECal rec hits that need no simulation truth,
  * e.g. for raw data: hits per event, amplitude in MIPs, time,
- * and the occupancy per layer and cell (checks the detector map).
+ * and the occupancy per layer, cell and x/y (checks the detector map and
+ * the channel quality mask).
  */
 class EcalRecHitDQM : public framework::Analyzer {
  public:
@@ -34,6 +37,8 @@ class EcalRecHitDQM : public framework::Analyzer {
   std::string rec_hit_pass_;
   /// Si energy of one MIP [MeV], converts the hit amplitude to MIPs
   double mip_si_energy_;
+  /// x and y histogram ranges [mm]
+  std::vector<double> x_range_, y_range_;
 };
 
 }  // namespace dqm
