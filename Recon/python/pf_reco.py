@@ -67,6 +67,7 @@ class PFTrackProducer(Processor):
     min_momentum: float = 0.0  # MeV at Ecal face
     max_shared_frac: float = 0.5  # drop tracks sharing more hits with a better one
     output_track_coll_name: str = "PFTracks"
+    decode_overlay_track_ids: bool = False  # strip the OverlayProducer bitwise encoding (version/event-index bits)
 
 
 @processor("recon::ParticleFlow", "Recon")
