@@ -87,6 +87,10 @@ class GreedyAmbiguitySolver final : public TrackingGeometryUser {
   std::uint32_t maximum_shared_hits_{1};
   /// Maximum number of iterations
   std::uint32_t maximum_iterations_{100000};
+  /// On a tie in the fraction of shared hits, if both tracks have chi2/ndf
+  /// below this value, remove the one with fewer hits (instead of the one with
+  /// the higher chi2/ndf). Off (default) when <= 0.
+  double prefer_more_hits_below_chi2ndf_{-1.};
 
   /// Minimum number of measurement to form a track.
   std::size_t n_meas_min_{7};
