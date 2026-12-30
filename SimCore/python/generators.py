@@ -453,3 +453,55 @@ def single_backwards_positron(energy: float):
         direction=[0.0, 0.0, -1.0],
         energy=energy,
     )
+
+
+def single_e_wide_angle_downstream_target(
+    energy: float = 8.0,
+    min_theta: float = 30.0,
+    max_theta: float = 70.0,
+    min_phi: float = 0.0,
+    max_phi: float = 360.0,
+):
+    """A general particle source configured to shoot electrons downstream
+    from the target at wide angles such that they reach the side HCal.
+
+    This generator is helpful for studying the matching between tracks and
+    clusters in the side HCal. The electrons start on the beam spot in the
+    middle of the target and are isotropic within the angular range.
+
+    Parameters
+    ----------
+    energy: float
+        energy in GeV of the electrons
+    min_theta, max_theta: float
+        range in degrees of the angle to the downstream z axis
+    min_phi, max_phi: float
+        range in degrees of the angle around the z axis, which starts at the
+        negative y axis and increases towards the negative x axis
+
+    Returns
+    -------
+    gps:
+        configured general particle source to shoot electrons at wide angles
+    """
+    return Gps(
+        instance_name=f"wide-angle-electron-{energy}GeV",
+        init_commands=[
+            "/gps/particle e-",
+            "/gps/number 1",
+            "/gps/pos/type Plane",
+            "/gps/pos/shape Rectangle",
+            "/gps/pos/centre 0 0 0 mm",
+            "/gps/pos/halfx 10 mm",
+            "/gps/pos/halfy 40 mm",
+            "/gps/ang/type iso",
+            # rotate the source so that theta is the angle to the +z axis
+            "/gps/ang/rot1 0 1 0",
+            "/gps/ang/rot2 1 0 0",
+            f"/gps/ang/mintheta {min_theta} deg",
+            f"/gps/ang/maxtheta {max_theta} deg",
+            f"/gps/ang/minphi {min_phi} deg",
+            f"/gps/ang/maxphi {max_phi} deg",
+            f"/gps/ene/mono {energy} GeV",
+        ],
+    )
