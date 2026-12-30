@@ -42,6 +42,7 @@ void ParticleFlow::configure(framework::config::Parameters& ps) {
   recovery_radius_ = ps.get<double>("recovery_radius");
   hcal_merge_angle_ = ps.get<double>("hcal_merge_angle");
   hcal_track_angle_ = ps.get<double>("hcal_track_angle");
+  join_track_ecal_hcal_ = ps.get<bool>("join_track_ecal_hcal");
   hadron_ecal_radius_ = ps.get<double>("hadron_ecal_radius");
   hadron_absorb_ep_ = ps.get<double>("hadron_absorb_ep");
   min_neutral_e_ = ps.get<double>("min_neutral_e");
@@ -648,6 +649,7 @@ void ParticleFlow::produce(framework::Event& event) {
     std::vector<bool> em_is_had_linked(ecal_clusters.size(), false);
     std::vector<bool> had_is_em_linked(hcal_clusters.size(), false);
     std::map<int, int> em_had_pairs{};
+    std::map<int, int> had_em_pairs{};
     for (int i = 0; i < ecal_clusters.size(); i++) {
       if (em_had_calo_map.count(i)) {
         // pick first (highest-energy) unused matching cluster
@@ -656,6 +658,7 @@ void ParticleFlow::produce(framework::Event& event) {
             had_is_em_linked[had_idx] = true;
             em_is_had_linked[i] = true;
             em_had_pairs[i] = had_idx;
+            had_em_pairs[had_idx] = i;
             break;
           }
         }
@@ -694,6 +697,24 @@ void ParticleFlow::produce(framework::Event& event) {
           fillCandHadCalo(cand, hcal_clusters[h]);
           cand.setHcalIndex(h);
           had_is_em_linked[h] = true;
+        } else if (join_track_ecal_hcal_) {
+          // clusters linked to an Ecal cluster that no track points to
+          std::vector<bool> taken(hcal_clusters.size(), true);
+          for (const auto& [had, em] : had_em_pairs) {
+            taken[had] = em_is_tk_linked[em] || !em_is_had_linked[em];
+          }
+          h = linkTrackHcal(tracks[i], hcal_clusters, taken);
+          if (h >= 0) {
+            int em = had_em_pairs[h];
+            fillCandHadCalo(cand, hcal_clusters[h]);
+            cand.setHcalIndex(h);
+            em_is_had_linked[em] = false;
+            if (!tk_is_em_linked[i]) {
+              fillCandEMCalo(cand, ecal_clusters[em]);
+              cand.setEcalIndex(em);
+              em_is_tk_linked[em] = true;
+            }
+          }
         }
       }
       if (auto it = mass_estimates.find(i); it != mass_estimates.end()) {

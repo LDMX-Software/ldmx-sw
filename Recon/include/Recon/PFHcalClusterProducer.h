@@ -11,6 +11,7 @@
 #include "Framework/Configure/Parameters.h"  // Needed to import parameters from configuration file
 #include "Framework/Event.h"
 #include "Framework/EventProcessor.h"  //Needed to declare processor
+#include "Hcal/Event/HcalHit.h"
 
 namespace recon {
 
@@ -28,6 +29,17 @@ class PFHcalClusterProducer : public framework::Producer {
   virtual void produce(framework::Event& event);
 
  private:
+  /**
+   * Side Hcal bars are read out at one end, so their hits sit at the bar
+   * center. Set the coordinate along the bar from hits in crossing bars of
+   * neighboring layers.
+   */
+  void setSideHitPositions(std::vector<ldmx::HcalHit>& hits) const;
+
+  // max layer distance to a crossing bar, 0 disables
+  int side_crossing_layers_{};
+  // crossing hits within this distance of the hardest one are averaged [mm]
+  double side_crossing_window_{};
   bool single_cluster_{true};
   bool log_energy_weight_{true};
   bool save_hit_contribs_{true};
