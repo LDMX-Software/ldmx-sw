@@ -15,6 +15,7 @@ whichever run sits in the ci-data directory.
 import glob
 import os
 
+from LDMX.Conditions.esa26_status import esa26_status_run_header
 from LDMX.DQM import dqm
 from LDMX.DQM.dqm import EcalRecHitDQM, ECONDDigiDQM, TrigScintDigiDQM
 from LDMX.Ecal.digi import EcalRecProducer
@@ -30,6 +31,8 @@ from LDMX.TrigScint.zccm_format import ZCCMDecoder
 
 
 p = ldmxcfg.Process("test")
+# data run number, selects the conditions-data IOV
+p.run = 880
 EcalDetectorMap.esa26()
 EcalGeometryProvider.get_instance().set_detector("ldmx-esa-cosmic26-v2")
 esa26_recon_conditions()
@@ -48,6 +51,8 @@ evb = eventbuilder.from_dat_file(
 )
 evb.binary_file = ""
 evb.performance_file = ""
+# HV and readout of each subsystem in the run header
+esa26_status_run_header(evb, p.run)
 
 # ECal (subsystem 5, contributor 40): ECON-D ID 0 = layer 0 (ROCs 1, 2, 4, 5,
 # 8 eRx), ID 1 = layer 1 (ROCs 0, 1, 3, 4, 8 eRx), ID 2 = layer 2 (6 ROCs,
@@ -174,8 +179,6 @@ p.logger.custom("EventBuilder", level=2)
 # Below should be the same for all raw data scenarios
 
 p.max_events = int(os.environ["LDMX_NUM_EVENTS"])
-# data run number, selects the conditions-data IOV
-p.run = 880
 
 p.histogram_file = "hist.root"
 p.output_files = ["events.root"]
