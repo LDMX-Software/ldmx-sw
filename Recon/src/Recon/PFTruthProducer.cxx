@@ -18,7 +18,7 @@ void PFTruthProducer::configure(framework::config::Parameters& ps) {
   sim_particles_passname_ = ps.get<std::string>("sim_particles_passname");
   sim_particles_event_passname_ =
       ps.get<std::string>("sim_particles_event_passname");
-  ecal_sp_coll_name_ = ps.get<std::string>("ecal_sp_hits_event_passname");
+  ecal_sp_coll_name_ = ps.get<std::string>("ecal_sp_coll_name");
   ecal_sp_hits_event_passname_ =
       ps.get<std::string>("ecal_sp_hits_event_passname");
   target_sp_coll_name_ = ps.get<std::string>("target_sp_coll_name");
@@ -26,9 +26,10 @@ void PFTruthProducer::configure(framework::config::Parameters& ps) {
       ps.get<std::string>("target_sp_hits_event_passname");
 }
 template <class T>
-void sortHits(std::vector<T> spHits) {
-  std::sort(spHits.begin(), spHits.end(),
-            [](T a, T b) { return a.getEnergy() > b.getEnergy(); });
+void sortHits(std::vector<T>& sp_hits) {
+  std::sort(sp_hits.begin(), sp_hits.end(), [](const T& a, const T& b) {
+    return a.getEnergy() > b.getEnergy();
+  });
 }
 
 void PFTruthProducer::produce(framework::Event& event) {
