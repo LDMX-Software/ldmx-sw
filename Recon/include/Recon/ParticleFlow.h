@@ -118,6 +118,9 @@ class ParticleFlow : public framework::Producer {
   double hcal_merge_angle_{};
   // track to Hcal link cone from the track at the Ecal face [deg], 0 disables
   double hcal_track_angle_{};
+  // tracks without a free Hcal cluster can take one that is linked to an Ecal
+  // cluster without a track
+  bool join_track_ecal_hcal_{};
   // charged hadrons absorb free Ecal clusters within this radius [mm] and
   // Hcal clusters in their cone while calo E < absorb_ep * p, 0 disables
   double hadron_ecal_radius_{};

@@ -41,6 +41,10 @@ class PFHcalClusterProducer(Processor):
     cluster_z_bias: float = 1.0
     min_hit_energy: float = 0.1
     save_hit_contribs: bool = True
+    # side Hcal bars have one-ended readout: the position along the bar comes
+    # from hits in crossing bars up to this many layers away, 0 disables
+    side_crossing_layers: int = 3
+    side_crossing_window: float = 100.0  # mm, around the hardest crossing hit
 
 
 @processor("recon::PFTrackProducer", "Recon")
@@ -131,6 +135,9 @@ class PFProducer(Processor):
     hcal_merge_angle: float = 40.0  # deg
     # track to Hcal link cone from the track at the Ecal face, 0 disables
     hcal_track_angle: float = 15.0  # deg
+    # tracks without a free Hcal cluster can take one that is linked to an
+    # Ecal cluster without a track
+    join_track_ecal_hcal: bool = True
     # energy subtraction: charged hadrons absorb free Ecal clusters within the
     # radius and Hcal clusters in their cone while calo E < absorb_ep * p
     hadron_ecal_radius: float = 100.0  # mm
