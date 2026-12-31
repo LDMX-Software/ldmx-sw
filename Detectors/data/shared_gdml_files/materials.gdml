@@ -195,24 +195,22 @@ use "glue" instead of listing the chemical formula.
      is carbon as well
      - the epoxy to C-fiber ratio is 0.955 _by weight_
      
-     Fractions calculated by doing
-     C = 1+PDGFrac / 1.955
-     H = PDGFrac / 1.955
-     O = PDGFrac / 1.955
-     N = PDGFrac / 1.955
-     where PDGFrac is that material's mass fraction in the PDG
-     material linked above which we convert to molar fraction
-     by converting each fraction to moles individually and then
-     dividing by the sum.
+     Mass fractions of the composite:
+     C = (1 + 0.955 * PDGFrac) / 1.955
+     H = 0.955 * PDGFrac / 1.955
+     O = 0.955 * PDGFrac / 1.955
+     N = 0.955 * PDGFrac / 1.955
+     where PDGFrac is that element's mass fraction in the PDG
+     material linked above.
 -->
 <material name="CarbonEpoxyComposite" state="solid">
   <T unit="K" value="293.15"/>
   <MEE unit="eV" value="81"/>
   <D unit="g/cm3" value="1.439"/>
-  <fraction n="0.624883102" ref="C"/>
-  <fraction n="0.308001109" ref="H"/>
-  <fraction n="0.064281977" ref="O"/>
-  <fraction n="0.002833811" ref="Air"/>
+  <fraction n="0.848392" ref="C"/>
+  <fraction n="0.034143" ref="H"/>
+  <fraction n="0.113101" ref="O"/>
+  <fraction n="0.004365" ref="N"/>
 </material>
 <material name="Steel" state="solid">
   <T unit="K" value="293.15"/>
@@ -237,9 +235,9 @@ use "glue" instead of listing the chemical formula.
 <material name="AcrylicPMMA" state="solid">
   <MEE unit="eV" value="74.0"/>
   <D unit="g/cm3" value="1.19"/>
-  <fraction n="0.534" ref="H"/>
-  <fraction n="0.333" ref="C"/>	
-  <fraction n="0.133" ref="O"/>
+  <fraction n="0.080533" ref="H"/>
+  <fraction n="0.599846" ref="C"/>	
+  <fraction n="0.319621" ref="O"/>
 </material>
     <!-- LYSO target -->
     <!--
