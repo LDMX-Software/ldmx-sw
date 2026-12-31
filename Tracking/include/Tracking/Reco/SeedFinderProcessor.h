@@ -150,6 +150,11 @@ class SeedFinderProcessor : public TrackingGeometryUser {
   std::shared_ptr<Acts::Surface> target_surface_;
   /// Warn only once about several tagger track collections.
   bool warned_ambiguous_tagger_{false};
+  /// Store the indices of each seed's hits on the seed track.
+  bool store_seed_hit_indices_{false};
+  /// Start of the input measurement collection of the current event, to turn
+  /// the grouped measurement pointers into collection indices.
+  const ldmx::Measurement* meas_base_{nullptr};
   double bfield_{1.5};
 
   std::vector<float> xhit_;

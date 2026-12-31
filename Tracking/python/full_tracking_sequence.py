@@ -116,6 +116,8 @@ def full_tracking_sequence(
     detector="ldmx-det-v15-8gev",
     tag="",
     use_target_constraint=True,
+    skip_layers_before_seed=False,
+    prefer_longer_recoil_tracks=False,
 ):
     """Build and return the full LDMX tracking processor sequence.
 
@@ -136,6 +138,17 @@ def full_tracking_sequence(
         If True (default), the recoil seeder and CKF use the tagger track at
         the target and fail if the tagger tracks are missing. Set False when
         the tagger tracking does not run.
+    skip_layers_before_seed : bool
+        If True, the recoil CKF searches only the layers from each seed's
+        first hit onwards, so tracks starting inside the recoil tracker
+        (displaced decays) do not pick up hits on earlier layers. Default
+        False keeps the standard reconstruction unchanged.
+    prefer_longer_recoil_tracks : bool
+        If True, the recoil track cleaning breaks ties in shared hits in
+        favour of the track with more hits when both fit well
+        (``prefer_more_hits_below_chi2ndf = 3``) instead of the lower
+        chi2/ndf. Recommended together with ``skip_layers_before_seed``.
+        Default False keeps the standard reconstruction unchanged.
 
     Returns
     -------
@@ -323,6 +336,7 @@ def full_tracking_sequence(
         + (["0,1,2,3", "2,3,4,5", "4,5,6,7"] if use_target_constraint else []),
         use_target_constraint=use_target_constraint,
         prefilter_unconstrained=use_target_constraint,
+        store_seed_hit_indices=skip_layers_before_seed,
         bfield=1.5,
         pmin=0.04298,
         pmax=680.8,
@@ -360,6 +374,7 @@ def full_tracking_sequence(
         use_target_constraint=use_target_constraint,
         tagger_trks_collection=tagged("TaggerTracksClean"),
         target_constraint_max_hits=5,
+        skip_layers_before_seed=skip_layers_before_seed,
         **target_constraint_errors(detector),
     )
 
@@ -382,6 +397,7 @@ def full_tracking_sequence(
         # same strict ">" cut as the recoil CKF
         n_measurements_min=tracking_recoil.min_hits,
         maximum_shared_hits=4,
+        prefer_more_hits_below_chi2ndf=3.0 if prefer_longer_recoil_tracks else -1.0,
     )
 
     # ------------------------------------------------------------------

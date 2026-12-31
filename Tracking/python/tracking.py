@@ -145,6 +145,14 @@ class SeedFinderProcessor(Processor):
         With a constraint on, run the constrained fits only for 5+ hit
         combinations whose plain fit passes the seed cuts. Keeps fake
         combinations in busy events from passing because of the constraint.
+    inflate_factors : list[float]
+        Factors multiplying the fixed seed uncertainties handed to the CKF,
+        in the order (loc0, loc1, phi, theta, q/p, time). The fixed
+        uncertainties are 2 mm, 5 mm, 5 deg, 5 deg, 75% of the momentum and
+        1000 ns.
+    store_seed_hit_indices : bool
+        Store the indices of each seed's hits (in ``input_hits_collection``)
+        on the seed track. Needed by the CKF option ``skip_layers_before_seed``.
     """
 
     perigee_location: list[float] = []
@@ -158,6 +166,8 @@ class SeedFinderProcessor(Processor):
     strategies: list[str] = ["0,1,2,3,4"]
     use_target_constraint: bool = False
     prefilter_unconstrained: bool = False
+    inflate_factors: list[float] = [10.0, 10.0, 10.0, 10.0, 10.0, 10.0]
+    store_seed_hit_indices: bool = False
     bfield: float = 1.5
     input_hits_collection: str = "TaggerSimHits"
     out_seed_collection: str = "SeedTracks"
@@ -256,6 +266,14 @@ class CKFProcessor(Processor):
         Tagger tracks giving the target point.
     tagger_trks_event_collection_passname : str
         Pass name of the tagger tracks.
+    skip_layers_before_seed : bool
+        Offer no measurements on surfaces upstream of each seed's first hit,
+        so a seed built from later layers (e.g. strategy "2,3,4,5,6") cannot
+        pick up hits on earlier layers. Needs ``store_seed_hit_indices`` on the
+        seeder and the same measurement collection for seeder and CKF.
+    skip_layers_tolerance : float
+        Surfaces less than this distance [mm] upstream of the first seed hit
+        are still searched.
     """
 
     dumpobj: bool = False
@@ -292,6 +310,8 @@ class CKFProcessor(Processor):
     sim_particles_coll_name: str = "SimParticles"
     sim_particles_event_passname: str = ""
     input_pass_name: str = ""
+    skip_layers_before_seed: bool = False
+    skip_layers_tolerance: float = 1.0
 
 
 @processor("tracking::reco::GSFProcessor", "Tracking")
@@ -486,6 +506,12 @@ class GreedyAmbiguitySolver(Processor):
         Measurements collection in the tracker.
     input_pass_name : str
         The pass name of the input collections.
+    prefer_more_hits_below_chi2ndf : float
+        When two tracks tie on their fraction of shared hits, the track with
+        the higher chi2/ndf is removed. If this is > 0 and both tracks have
+        chi2/ndf below it, the track with fewer hits is removed instead, so a
+        short track is not kept over a longer one only because its chi2/ndf is
+        lower. Off (-1) by default.
     """
 
     maximum_shared_hits: int = 2
@@ -495,6 +521,7 @@ class GreedyAmbiguitySolver(Processor):
     track_collection: str = "TaggerTracks"
     meas_collection: str = "DigiTaggerSimHits"
     input_pass_name: str = ""
+    prefer_more_hits_below_chi2ndf: float = -1.0
 
 
 @processor("tracking::TrackerVetoProcessor", "Tracking")

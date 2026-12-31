@@ -105,6 +105,13 @@ void SeedFinderProcessor::configure(framework::config::Parameters& parameters) {
   }
   inflate_factors_ = parameters.get<std::vector<double>>(
       "inflate_factors", {10., 10., 10., 10., 10., 10.});
+  if (inflate_factors_.size() != 6) {
+    EXCEPTION_RAISE("BadConf",
+                    "inflate_factors needs 6 values (loc0, loc1, phi, theta, "
+                    "q/p, time)");
+  }
+  store_seed_hit_indices_ =
+      parameters.get<bool>("store_seed_hit_indices", false);
   bfield_ = parameters.get<double>("bfield", 1.5);
   input_pass_name_ = parameters.get<std::string>("input_pass_name");
   sim_particles_coll_name_ =
@@ -222,6 +229,7 @@ void SeedFinderProcessor::produce(framework::Event& event) {
 
   //  a strategy is a list of layers from which to make the seed
   //  layer_ numbering starts at 0
+  meas_base_ = measurements.data();
   seeds_per_strategy_.resize(strategy_layers_.size(), 0);
   for (size_t is = 0; is < strategy_layers_.size(); ++is) {
     groups_map_.clear();
@@ -561,13 +569,21 @@ void SeedFinderProcessor::findSeedsFromMap(
 
     std::vector<ldmx::Measurement> meas_for_seeds;
     meas_for_seeds.reserve(k);
+    // (position along the beam, index in the input collection) of each hit
+    std::vector<std::pair<double, unsigned int>> seed_hit_indices;
 
     ldmx_log(debug) << " Grouping ";
 
     for (int j = 0; j < k; j++) {
       const ldmx::Measurement* meas = (*(it[j]));
       meas_for_seeds.push_back(*meas);
+      if (store_seed_hit_indices_) {
+        seed_hit_indices.emplace_back(
+            meas->getGlobalPosition()[0],
+            static_cast<unsigned int>(meas - meas_base_));
+      }
     }
+    std::sort(seed_hit_indices.begin(), seed_hit_indices.end());
 
     std::sort(meas_for_seeds.begin(), meas_for_seeds.end(),
               [](const ldmx::Measurement& m1, const ldmx::Measurement& m2) {
@@ -686,6 +702,10 @@ void SeedFinderProcessor::findSeedsFromMap(
           seed_track.setTrackID(truth_info.track_id_);
           seed_track.setPdgID(truth_info.pdg_id_);
           seed_track.setTruthProb(truth_info.truth_prob_);
+        }
+
+        for (const auto& [x, idx] : seed_hit_indices) {
+          seed_track.addMeasurementIndex(idx);
         }
 
         seeds.push_back(seed_track);

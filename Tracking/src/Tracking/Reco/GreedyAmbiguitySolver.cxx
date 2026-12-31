@@ -115,8 +115,11 @@ void GreedyAmbiguitySolver::resolve(State& state) {
 
   /// Compares two tracks in order to find the one which should be evicted.
   /// First we compare the relative amount of shared measurements. If that is
-  /// indecisive we use the chi2.
-  auto track_comperator = [&state](std::size_t a, std::size_t b) {
+  /// indecisive we use the chi2, unless prefer_more_hits_below_chi2ndf_ is set
+  /// and both tracks fit well: then the track with fewer hits is evicted.
+  const double prefer_more_hits_below_chi2ndf = prefer_more_hits_below_chi2ndf_;
+  auto track_comperator = [&state, prefer_more_hits_below_chi2ndf](
+                              std::size_t a, std::size_t b) {
     /// Helper to calculate the relative amount of shared measurements.
     auto relative_shared_measurements = [&state](std::size_t i) {
       return 1.0 * state.shared_measurements_per_track_[i] /
@@ -125,6 +128,14 @@ void GreedyAmbiguitySolver::resolve(State& state) {
 
     if (relative_shared_measurements(a) != relative_shared_measurements(b)) {
       return relative_shared_measurements(a) < relative_shared_measurements(b);
+    }
+    if (prefer_more_hits_below_chi2ndf > 0. &&
+        state.track_chi2_[a] < prefer_more_hits_below_chi2ndf &&
+        state.track_chi2_[b] < prefer_more_hits_below_chi2ndf &&
+        state.measurements_per_track_[a].size() !=
+            state.measurements_per_track_[b].size()) {
+      return state.measurements_per_track_[a].size() >
+             state.measurements_per_track_[b].size();
     }
     return state.track_chi2_[a] < state.track_chi2_[b];
   };
@@ -180,6 +191,8 @@ void GreedyAmbiguitySolver::configure(
   n_meas_min_ = parameters.get<int>("n_measurements_min", 5);
   maximum_shared_hits_ = parameters.get<int>("maximum_shared_hits", 1);
   maximum_iterations_ = parameters.get<int>("maximum_iterations", 100000);
+  prefer_more_hits_below_chi2ndf_ =
+      parameters.get<double>("prefer_more_hits_below_chi2ndf", -1.);
 }
 
 void GreedyAmbiguitySolver::produce(framework::Event& event) {
