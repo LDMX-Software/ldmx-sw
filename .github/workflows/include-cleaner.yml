@@ -11,6 +11,9 @@ on:
       - '.github/workflows/include-cleaner.yml'
   workflow_dispatch:
 
+env:
+  LDMX_DOCKER_TAG: ldmx/dev:iss204-geant4-v11
+
 permissions:
   contents: read
 
@@ -27,7 +30,7 @@ jobs:
 
     # the tool only needs compile_commands.json, not a build
     - name: Configure ldmx-sw
-      run: just install-denv init configure
+      run: just install-denv init pull ${LDMX_DOCKER_TAG} configure
       shell: bash
 
     # trunk is clean, so any unused include in a changed file fails the job

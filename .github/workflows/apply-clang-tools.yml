@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '0 0 * * 0'
 
+env:
+  LDMX_DOCKER_TAG: ldmx/dev:iss204-geant4-v11
+
 permissions:
   contents: write
   pull-requests: write
@@ -26,7 +29,7 @@ jobs:
         git checkout ${GITHUB_HEAD_REF}
         git remote set-branches origin trunk
         git fetch --depth=1 --no-tags
-    - run: just install-denv init configure
+    - run: just install-denv init pull ${LDMX_DOCKER_TAG} configure
     - name: format and tidy the changed C++ files
       if: github.ref != 'refs/heads/trunk'
       run: |

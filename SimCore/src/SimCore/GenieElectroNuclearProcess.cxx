@@ -29,7 +29,6 @@
 #include "G4LogicalVolumeStore.hh"
 #include "G4Material.hh"
 #include "G4ParticleTable.hh"
-#include "G4SystemOfUnits.hh"
 #include "G4Track.hh"
 #include "Randomize.hh"
 
@@ -85,6 +84,7 @@ GenieElectroNuclearProcess::GenieElectroNuclearProcess(
 
     ldmx_log(info) << "GenieElectroNuclearProcess configured with "
                    << targets_.size() << " manual target(s), tune=" << tune_;
+    logTargetSummary();
   } else {
     // Auto-discovery mode: targets are discovered once from the configured
     // volume on the first GetMeanFreePath call (geometry exists by then).
@@ -104,7 +104,10 @@ GenieElectroNuclearProcess::GenieElectroNuclearProcess(
   }
 }
 
-GenieElectroNuclearProcess::~GenieElectroNuclearProcess() {
+// no logging here, G4 11 deletes processes after logging shuts down
+GenieElectroNuclearProcess::~GenieElectroNuclearProcess() = default;
+
+void GenieElectroNuclearProcess::logTargetSummary() {
   ldmx_log(info) << "--- GENIE Process Summary ---";
   for (size_t i = 0; i < targets_.size(); ++i) {
     ldmx_log(info) << "  Target=" << targets_[i]
@@ -330,6 +333,7 @@ void GenieElectroNuclearProcess::discoverFromVolume() {
     ldmx_log(info) << "Auto-discovered " << evg_drivers_.size()
                    << " target isotope(s) from " << n_volumes
                    << " volume(s) matching '" << discover_volume_ << "'";
+    logTargetSummary();
   }
 }
 
@@ -417,7 +421,8 @@ G4VParticleChange* GenieElectroNuclearProcess::PostStepDoIt(
     G4ProcessManager* pman = track.GetDefinition()->GetProcessManager();
     for (int i_proc = 0; i_proc < pman->GetProcessList()->size(); i_proc++) {
       G4VProcess* p = (*(pman->GetProcessList()))[i_proc];
-      if (p->GetProcessName().contains(PROCESS_NAME)) {
+      if (G4StrUtil::contains(p->GetProcessName(),
+                              std::string_view(PROCESS_NAME))) {
         pman->SetProcessActivation(p, false);
         break;
       }

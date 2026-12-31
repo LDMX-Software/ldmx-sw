@@ -117,6 +117,9 @@ class GenieElectroNuclearProcess : public G4VDiscreteProcess {
    */
   void discoverFromVolume();
 
+  /// Log the targets and abundances once they are known
+  void logTargetSummary();
+
   /// One GENIE event generator driver per target isotope
   std::vector<std::unique_ptr<genie::GEVGDriver>> evg_drivers_;
 

@@ -44,7 +44,7 @@ void PhotonuclearTracker::stepping(const G4Step* step) {
     const G4VProcess* creator = secondary->GetCreatorProcess();
     if (creator) {
       const G4String& creator_name = creator->GetProcessName();
-      if (creator_name.contains("photonNuclear")) {
+      if (G4StrUtil::contains(creator_name, "photonNuclear")) {
         is_pn_interaction = true;
         break;
       }

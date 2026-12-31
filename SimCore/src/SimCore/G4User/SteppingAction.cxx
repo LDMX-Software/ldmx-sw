@@ -37,12 +37,12 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
       const G4VProcess* creator{secondary->GetCreatorProcess()};
       if (creator) {
         const G4String& creator_name{creator->GetProcessName()};
-        if (creator_name.contains("photonNuclear")) {
+        if (G4StrUtil::contains(creator_name, "photonNuclear")) {
           event_info->addPNEnergy(delta_energy);
           event_info->lastStepWasPN(true);
           break;  // done <- assumes first match determines step process
         }
-        if (creator_name.contains("electronNuclear")) {
+        if (G4StrUtil::contains(creator_name, "electronNuclear")) {
           event_info->addENEnergy(delta_energy);
           event_info->lastStepWasEN(true);
           break;  // done <- assumes first match determines step process

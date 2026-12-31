@@ -33,6 +33,12 @@ leak:G4BOptnChangeCrossSection
 leak:G4VBiasingOperation
 leak:G4VElasticCollision::FinalState
 leak:simcore::RunManager::Initialize
+# Geant4 11 one-time setup
+leak:G4ParallelWorldPhysics::ConstructProcess
+leak:G4PhysicsListHelper::AddTransportation
+leak:G4PhysicsTableHelper::PreparePhysicsTable
+leak:G4MatScanMessenger::G4MatScanMessenger
+leak:G4BiasingProcessInterface::SetProcessManager
 
 # Acts tracking library
 leak:Acts::CuboidVolumeBuilder

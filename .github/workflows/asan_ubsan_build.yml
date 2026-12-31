@@ -8,7 +8,7 @@ on:
     types: [opened, ready_for_review]
 
 env:
-  LDMX_DOCKER_TAG: ldmx/dev:latest
+  LDMX_DOCKER_TAG: ldmx/dev:iss204-geant4-v11
 
 jobs:
   build-with-asan-ubsan:
@@ -33,7 +33,7 @@ jobs:
  
     - name: Compile and Install ldmx-sw
       run: |
-        just install-denv init configure-asan-ubsan 
+        just install-denv init pull ${LDMX_DOCKER_TAG} configure-asan-ubsan 
         just build
       shell: bash
 

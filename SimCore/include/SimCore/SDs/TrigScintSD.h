@@ -35,8 +35,8 @@ class TrigScintSD : public SensitiveDetector {
    * their names.
    */
   virtual bool isSensDet(G4LogicalVolume* vol) const override {
-    return vol->GetName().contains(vol_name_) and
-           not vol->GetName().contains("sp_");
+    return G4StrUtil::contains(vol->GetName(), vol_name_.c_str()) and
+           not G4StrUtil::contains(vol->GetName(), "sp_");
   }
 
   /**

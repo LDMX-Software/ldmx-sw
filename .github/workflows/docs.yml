@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  LDMX_DOCKER_TAG: ldmx/dev:latest
+  LDMX_DOCKER_TAG: ldmx/dev:iss204-geant4-v11
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -36,7 +36,7 @@ jobs:
 
     - name: Compile and Install ldmx-sw
       run: | 
-        just install-denv init configure-force-error
+        just install-denv init pull ${LDMX_DOCKER_TAG} configure-force-error
         just build
       shell: bash
 
