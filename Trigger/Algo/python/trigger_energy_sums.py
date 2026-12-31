@@ -95,9 +95,8 @@ class TrigElectronProducer(Processor):
 
     cluster_coll_name: str = "ecalTrigClusters"
     ele_coll_name: str = "trigElectrons"
-    prop_map_name: str = "./propagationMap.root"
-    # z [mm] of the ECal front face (ecal_front_z in constants.gdml, v14-v16).
-    ecal_front_z: float = 240.0
+    # cluster / true energy, from 0.2 to 8.4 GeV electrons in v15
+    energy_response: float = 0.86
     cluster_coll_passname: str = ""
     cluster_collname_events_passname: str = ""
     ts_track_coll_name: str = "TriggerPadTracks"

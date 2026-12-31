@@ -1,9 +1,8 @@
 #include "Trigger/TrigElectronProducer.h"
 
-// #include "SimCore/Event/SimParticle.h"
-#include "TCanvas.h"
-#include "TFile.h"
-#include "TString.h"
+#include <algorithm>
+#include <cmath>
+
 #include "TrigScint/Event/TrigScintTrack.h"
 #include "Trigger/Event/TrigCaloCluster.h"
 #include "Trigger/Event/TrigParticle.h"
@@ -13,8 +12,7 @@ namespace trigger {
 void TrigElectronProducer::configure(framework::config::Parameters& ps) {
   cluster_coll_name_ = ps.get<std::string>("cluster_coll_name");
   ele_coll_name_ = ps.get<std::string>("ele_coll_name");
-  prop_map_name_ = ps.get<std::string>("prop_map_name");
-  ecal_front_z_ = ps.get<double>("ecal_front_z");
+  energy_response_ = ps.get<double>("energy_response");
   cluster_coll_passname_ = ps.get<std::string>("cluster_coll_passname");
   cluster_collname_events_passname_ =
       ps.get<std::string>("cluster_collname_events_passname");
@@ -39,39 +37,19 @@ void TrigElectronProducer::produce(framework::Event& event) {
     TrigParticle el;
     // ldmx::SimParticle el;
 
-    // We fit for the response in an eGun sample like this:
-    // Events->Draw("Electron_e[0]/Truth_e[0]:Truth_e[0]","Truth_e[0]>500 &&
-    // Truth_e[0]<3500","prof")
-    // --> update fit to use the electron energy at the ecal face (not target)
-    // -->
-    // Events->Draw("Electron_eClus[0]/TruthEcal_e[0]:TruthEcal_e[0]","TruthEcal_e[0]>500
-    // && TruthEcal_e[0]<3500","prof") TF1* func = new
-    // TF1("func","[0]/x+[1]",500,3500); htemp->Fit(func) float calib_e =
-    // clus.e() / (98.099700/clus.e() + 0.77202700);
-    float calib_e =
-        clus.e() / (184.103 / clus.e() + 0.753756);  // divide by response
-
-    // const float dX = clus.x() - xT;
-    // float R = calib_e*(11500/4000.); // convert 11.5m/4GeV (in mm/MeV)
-    // float zd = 240.; // 240mm z detector
-    // float a = dX/zd;
-    // float b = (dX*dX+zd*zd)/(2*R*zd);
-    // float pred_px = clus.e() * (-b+a*sqrt(1+a*a-b*b))/(1+a*a);
-    // float pred_py = clus.e()/4e3 * (clus.y() - yT) * 13.3; //mev/mm
-
-    // Events->Draw("TruthEcal_y-Truth_y -
-    // Electron_dy*240/Electron_zClus","TruthEcal_e>1e3")
+    // the cluster energy response is flat from 0.2 to 8.4 GeV
+    const float calib_e = clus.e() / energy_response_;
 
     // the TS measures only y, so px is not predicted
     const float pred_px = 0;
-    // y deflection, tracing back to the ECal face
-    const float pred_py =
-        y_t && clus.z() > 0
-            ? getPy(calib_e, (ecal_front_z_ / clus.z()) * (clus.y() - *y_t))
-            : 0;
+    // the field bends in x, so y follows the line from the target (z = 0) to
+    // the cluster
+    float pred_py = 0;
+    if (y_t && clus.z() > 0) {
+      const float dy = clus.y() - *y_t;
+      pred_py = calib_e * dy / std::hypot(clus.x(), dy, clus.z());
+    }
 
-    // std::cout << "expectX " << pred_px << " versus " << fit_px << std::endl;
-    // std::cout << "expectY " << pred_py << " versus " << fit_py << std::endl;
     float pred_pz = sqrt(
         std::max(pow(calib_e, 2) - (pow(pred_px, 2) + pow(pred_py, 2)), 0.));
 
@@ -96,90 +74,6 @@ void TrigElectronProducer::produce(framework::Event& event) {
     // eles.push_back(el);
   }
   event.add(ele_coll_name_, eles);
-}
-
-void TrigElectronProducer::setupMaps(bool isX) {
-  TProfile2D* prof = isX ? prop_mapx_ : prop_mapy_;
-  const int n = prof->GetXaxis()->GetNbins();
-  for (int i = 1; i <= n; i++) {
-    TF1* func = new TF1("func", "pol1", -20, 20);  // going to fit for px/e
-    TProfile* proj = prof->ProfileY("h", i, i);
-    proj->Fit("func", "q", "", -1, 1);
-    bool debug = false;
-    if (debug) {
-      TCanvas c("c", "");
-      proj->Draw();
-      func->Draw("same");
-      c.SaveAs(TString::Format("debug_fit_%d_%d.pdf", int(isX), i));
-    }
-    delete proj;
-    if (isX) {
-      fits_x_.push_back(func);
-    } else {
-      fits_y_.push_back(func);
-    }
-  }
-  return;
-}
-
-float TrigElectronProducer::getP(bool isX, float e, float d) {
-  if (fabs(d) > 300) return 0;  // something has gone very wrong
-  const bool debug = false;
-  TProfile2D* prof = isX ? prop_mapx_ : prop_mapy_;
-  if (!prof) {
-    if (debug) std::cout << "null pointer" << std::endl;
-    return 0;
-  }
-  int bin1{-9999}, bin2{-9999};
-  bin1 = prof->GetXaxis()->FindBin(e);
-  float frac = e - prof->GetXaxis()->GetBinCenter(bin1);
-  float diff = fabs(prof->GetXaxis()->GetBinCenter(bin1) -
-                    prof->GetXaxis()->GetBinCenter(bin2));
-  bin2 = diff > 0 ? bin1 + 1 : bin1 - 1;
-  bin1 = std::max(1, std::min(bin1, prof->GetXaxis()->GetNbins()));
-  bin2 = std::max(1, std::min(bin2, prof->GetXaxis()->GetNbins()));
-  float res1, res2;
-  if (isX) {
-    res1 = fits_x_[bin1 - 1]->GetX(d);
-    res2 = fits_x_[bin2 - 1]->GetX(d);
-  } else {
-    res1 = fits_y_[bin1 - 1]->GetX(d);
-    res2 = fits_y_[bin2 - 1]->GetX(d);
-  }
-
-  if (debug)
-    printf("%f %f %f %f :: %f %f %f \n", d, e,
-           prof->GetXaxis()->GetBinCenter(bin1),
-           prof->GetXaxis()->GetBinCenter(bin2), res1, res2,
-           std::abs(frac / diff) * res2 + (1 - std::abs(frac / diff)) * res1);
-  return e *
-         (std::abs(frac / diff) * res2 + (1 - std::abs(frac / diff)) * res1);
-}
-
-void TrigElectronProducer::onProcessStart() {
-  ldmx_log(debug) << "Process starts!";
-
-  TFile* f = new TFile(prop_map_name_.c_str(), "read");
-  prop_mapx_ = (TProfile2D*)f->Get("profx");
-  prop_mapx_->SetDirectory(0);
-  prop_mapy_ = (TProfile2D*)f->Get("profy");
-  prop_mapy_->SetDirectory(0);
-  f->Close();
-
-  setupMaps(0);  // X
-  setupMaps(1);  // Y
-
-  return;
-}
-
-void TrigElectronProducer::onProcessEnd() {
-  ldmx_log(debug) << "Process ends!";
-
-  // free maps
-  for (int i = 0; i < fits_x_.size(); i++) delete fits_x_[i];
-  for (int i = 0; i < fits_y_.size(); i++) delete fits_y_[i];
-
-  return;
 }
 
 std::optional<float> TrigElectronProducer::tsTargetY(

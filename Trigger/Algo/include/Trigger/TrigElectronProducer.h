@@ -14,8 +14,6 @@
 #include "Framework/Configure/Parameters.h"  // Needed to import parameters from configuration file
 #include "Framework/Event.h"
 #include "Framework/EventProcessor.h"  //Needed to declare processor
-#include "TF1.h"
-#include "TProfile2D.h"
 /* #include "ap_fixed.h" */
 /* #include "ap_int.h" */
 
@@ -33,15 +31,6 @@ class TrigElectronProducer : public framework::Producer {
   virtual void configure(framework::config::Parameters& ps);
 
   virtual void produce(framework::Event& event);
-
-  virtual void onProcessStart();
-
-  virtual void onProcessEnd();
-
-  void setupMaps(bool isX);
-  float getP(bool isX, float e, float d);
-  float getPx(float e, float d) { return getP(true, e, d); }
-  float getPy(float e, float d) { return getP(false, e, d); }
 
  private:
   // y [mm] of the target point from the lowest-residual TS track
@@ -63,13 +52,8 @@ class TrigElectronProducer : public framework::Producer {
   std::string cluster_coll_passname_;
   std::string cluster_collname_events_passname_;
 
-  std::string prop_map_name_;
-  // z [mm] of the ECal face
-  double ecal_front_z_{0};
-  TProfile2D* prop_mapx_{nullptr};
-  TProfile2D* prop_mapy_{nullptr};
-  std::vector<TF1*> fits_x_{};
-  std::vector<TF1*> fits_y_{};
+  // reconstructed / true energy of the clusters
+  double energy_response_{1};
 
   // From:
   // Tools/python/HgcrocEmulator.py
